@@ -27,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Build
-        run: npm run build
+        run: npm run build && ([ -f CNAME ] && cp CNAME dist/CNAME || true)
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
