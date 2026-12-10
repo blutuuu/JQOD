@@ -88,11 +88,9 @@ const MUSIC_LINKS: Array<{
   },
 ];
 
-const MOBILE_APP_LINKS: Partial<
-  Record<
-    'instagram' | 'spotify',
-    { androidIntent: string; iosScheme: string; webUrl: string }
-  >
+const MOBILE_APP_LINKS: Record<
+  string,
+  { androidIntent: string; iosScheme?: string; webUrl: string }
 > = {
   instagram: {
     androidIntent:
@@ -100,11 +98,45 @@ const MOBILE_APP_LINKS: Partial<
     iosScheme: 'instagram://user?username=julianaquedateotrodia',
     webUrl: 'https://www.instagram.com/julianaquedateotrodia',
   },
+  youtube: {
+    androidIntent:
+      'intent://www.youtube.com/@julianaquedateotrodia#Intent;package=com.google.android.youtube;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F%40julianaquedateotrodia;end',
+    iosScheme: 'youtube://www.youtube.com/@julianaquedateotrodia',
+    webUrl: 'https://www.youtube.com/@julianaquedateotrodia',
+  },
   spotify: {
     androidIntent:
       'intent://artist/2m6iAL3gp5mysPREyfZTrR#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2Fartist%2F2m6iAL3gp5mysPREyfZTrR;end',
     iosScheme: 'spotify:artist:2m6iAL3gp5mysPREyfZTrR',
     webUrl: 'https://open.spotify.com/artist/2m6iAL3gp5mysPREyfZTrR',
+  },
+  'youtube-music': {
+    androidIntent:
+      'intent://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw#Intent;package=com.google.android.apps.youtube.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.youtube.com%2Fchannel%2FUC8s8HTaAtCBE5aKUcMLzIPw;end',
+    iosScheme: 'youtubemusic://channel/UC8s8HTaAtCBE5aKUcMLzIPw',
+    webUrl: 'https://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw',
+  },
+  soundcloud: {
+    androidIntent:
+      'intent://soundcloud.com/julianaquedateotrodia#Intent;package=com.soundcloud.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fsoundcloud.com%2Fjulianaquedateotrodia;end',
+    webUrl: 'https://soundcloud.com/julianaquedateotrodia',
+  },
+  tidal: {
+    androidIntent:
+      'intent://tidal.com/artist/17771065/u#Intent;package=com.aspiro.tidal;scheme=https;S.browser_fallback_url=https%3A%2F%2Ftidal.com%2Fartist%2F17771065%2Fu;end',
+    iosScheme: 'tidal://artist/17771065',
+    webUrl: 'https://tidal.com/artist/17771065/u',
+  },
+  'apple-music': {
+    androidIntent:
+      'intent://music.apple.com/us/artist/juliana-qu%C3%A9date-otro-dia/1491288826#Intent;package=com.apple.android.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.apple.com%2Fus%2Fartist%2Fjuliana-qu%25C3%25A9date-otro-dia%2F1491288826;end',
+    iosScheme: 'music://music.apple.com/us/artist/juliana-qu%C3%A9date-otro-dia/1491288826',
+    webUrl: 'https://music.apple.com/us/artist/juliana-quédate-otro-dia/1491288826',
+  },
+  deezer: {
+    androidIntent:
+      'intent://link.deezer.com/s/35ceITwSULjfyOfiEcgWm#Intent;package=deezer.android.app;scheme=https;S.browser_fallback_url=https%3A%2F%2Flink.deezer.com%2Fs%2F35ceITwSULjfyOfiEcgWm;end',
+    webUrl: 'https://link.deezer.com/s/35ceITwSULjfyOfiEcgWm',
   },
 };
 
@@ -112,8 +144,7 @@ function handleMobileAppClick(
   event: React.MouseEvent<HTMLAnchorElement>,
   appId: string
 ) {
-  const config =
-    appId === 'instagram' || appId === 'spotify' ? MOBILE_APP_LINKS[appId] : undefined;
+  const config = MOBILE_APP_LINKS[appId];
   if (!config || typeof navigator === 'undefined') return;
 
   const ua = navigator.userAgent || '';
@@ -128,6 +159,11 @@ function handleMobileAppClick(
 
   if (isAndroid) {
     window.location.href = config.androidIntent;
+    return;
+  }
+
+  if (!config.iosScheme) {
+    window.location.href = config.webUrl;
     return;
   }
 
