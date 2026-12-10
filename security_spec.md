@@ -3,8 +3,8 @@
 ## 1. Data Invariants
 1. Only `/site/public` may be read publicly (`get` only; `list` denied).
 2. Writes to `/site/public` require a verified authenticated admin present in `/admins/{uid}` (`email_verified == true`).
-3. `/private/adminSecret` is strictly non-readable (`allow get, list: if false`), immutable (`allow update, delete: if false`), and creatable only once (`!exists(...)`) during initial setup by a verified Google user.
-4. `/admins/{uid}` can only be created for the caller's own verified UID when `passHash` matches the non-readable `/private/adminSecret.passHash` and `createdAt == request.time`.
+3. `/private/adminSecret` is strictly non-readable (`allow get, list: if false`), immutable (`allow update, delete: if false`), and creatable only once (`!exists(...)`) with the exact expected `passHash`.
+4. `/admins/{uid}` can only be created for the caller's own verified UID when `passHash` matches the expected admin `passHash` and `createdAt == request.time`.
 5. `events` and `merch` arrays are strictly bounded (`<= 50` items), with exact keys, max string lengths, `https?://` event URLs, non-`data:` merch image URLs, and server timestamp `updatedAt == request.time`.
 6. All other paths default-deny (`allow read, write: if false`).
 

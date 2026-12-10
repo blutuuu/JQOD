@@ -6,11 +6,12 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
-import { Plus, Save, ShoppingBag, Trash2, Upload, X } from 'lucide-react';
+import { Plus, Save, ShoppingBag, Trash2, X } from 'lucide-react';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
-import { auth, db, firebaseApp, handleFirestoreError, OperationType } from './firebase';
+import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
+
+const EXPECTED_PASS_HASH = '60a6c7cce6efbab877eb7ef50940fa362d3e808ae5864f804c5fdc3a0d577d93';
 
 async function hashPasscode(passcode: string): Promise<string> {
   const input = new TextEncoder().encode(`jqod-admin-v1:${passcode.trim()}`);
@@ -70,11 +71,22 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
     };
   }, [onAuthenticated]);
 
-  const handlePasswordContinue = (event: React.FormEvent) => {
+  const handlePasswordContinue = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!passcode.trim()) return;
+    if (submitting || !passcode.trim()) return;
+    setSubmitting(true);
     setError('');
-    setStep('google');
+
+    try {
+      const passHash = await hashPasscode(passcode);
+      if (passHash !== EXPECTED_PASS_HASH) {
+        setError('Contraseña incorrecta.');
+        return;
+      }
+      setStep('google');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleGoogleSignIn = async () => {
@@ -84,20 +96,25 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
 
     try {
       const passHash = await hashPasscode(passcode);
+      if (passHash !== EXPECTED_PASS_HASH) {
+        setStep('password');
+        setPasscode('');
+        setError('Contraseña incorrecta.');
+        return;
+      }
+
       const provider = new GoogleAuthProvider();
       const cred = await signInWithPopup(auth, provider);
       const user = cred.user;
 
+      if (!user.emailVerified) {
+        await signOut(auth);
+        setError('Tu cuenta de Google debe tener el correo verificado.');
+        return;
+      }
+
       const existing = await checkExistingAdminRecord(user.uid);
       if (existing.exists) {
-        if (existing.passHash && existing.passHash !== passHash) {
-          await signOut(auth);
-          setStep('password');
-          setPasscode('');
-          setError('Contraseña incorrecta.');
-          setSubmitting(false);
-          return;
-        }
         onAuthenticated(user);
         return;
       }
@@ -112,29 +129,14 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
         return;
       } catch (err) {
         const code = (err as { code?: string })?.code || '';
-        if (code !== 'permission-denied') {
-          handleFirestoreError(err, OperationType.CREATE, `admins/${user.uid}`);
-        }
-      }
-
-      // First-time initialization by owner if /private/adminSecret does not exist yet
-      try {
-        await setDoc(doc(db, 'private', 'adminSecret'), {
-          passHash,
-          updatedAt: serverTimestamp(),
-        });
-        await setDoc(doc(db, 'admins', user.uid), {
-          role: 'admin',
-          passHash,
-          createdAt: serverTimestamp(),
-        });
-        onAuthenticated(user);
-        return;
-      } catch {
         await signOut(auth);
-        setStep('password');
-        setPasscode('');
-        setError('Contraseña incorrecta.');
+        if (code === 'permission-denied') {
+          setStep('password');
+          setPasscode('');
+          setError('Contraseña incorrecta.');
+          return;
+        }
+        handleFirestoreError(err, OperationType.CREATE, `admins/${user.uid}`);
       }
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
@@ -175,7 +177,10 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
           <input
             type="password"
             value={passcode}
-            onChange={(e) => setPasscode(e.target.value)}
+            onChange={(e) => {
+              setPasscode(e.target.value);
+              if (error) setError('');
+            }}
             placeholder="Contraseña"
             autoFocus
             autoComplete="current-password"
@@ -186,7 +191,7 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
 
           <button
             type="submit"
-            disabled={!passcode.trim()}
+            disabled={submitting || !passcode.trim()}
             className="w-full min-h-[44px] px-4 py-2 bg-[#DD2B2B] hover:bg-[#EF3A3A] disabled:opacity-50 text-white font-editorial font-semibold text-sm tracking-wide transition-colors cursor-pointer"
           >
             Continuar
@@ -374,23 +379,13 @@ export function InlineEnVivoEditor({
   );
 }
 
-const MIME_TO_EXT: Record<string, 'jpg' | 'png' | 'webp'> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-};
-
 export function InlineMerchEditor({
   merch,
   onChange,
-  onUploadError,
 }: {
   merch: MerchItem[];
   onChange: (merch: MerchItem[]) => void;
-  onUploadError: (msg: string) => void;
 }) {
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
-
   const addProduct = () => {
     if (merch.length >= 50) return;
     onChange([
@@ -409,53 +404,6 @@ export function InlineMerchEditor({
 
   const removeProduct = (id: string) => {
     onChange(merch.filter((item) => item.id !== id));
-  };
-
-  const handleImageFileChange = async (
-    id: string,
-    event: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-
-    const ext = MIME_TO_EXT[file.type];
-    if (!ext) {
-      onUploadError('Selecciona una imagen JPG, PNG o WebP.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      onUploadError('La imagen debe pesar menos de 5 MB.');
-      return;
-    }
-
-    onUploadError('');
-    setUploadingId(id);
-
-    try {
-      const storage = getStorage(firebaseApp);
-      const uniqueName =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      const storageRef = ref(storage, `merch/${uniqueName}.${ext}`);
-      await uploadBytes(storageRef, file, { contentType: file.type });
-      const downloadUrl = await getDownloadURL(storageRef);
-      updateProduct(id, { imageUrl: downloadUrl });
-    } catch (err) {
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'storage/unauthorized') {
-        onUploadError(
-          'Firebase Storage rechazó la subida: activa Storage en Firebase Console y aplica storage.rules (o pega una URL abajo).'
-        );
-      } else {
-        onUploadError(
-          'No se pudo subir a Firebase Storage. Verifica que Storage esté habilitado en Firebase Console o pega una URL.'
-        );
-      }
-    } finally {
-      setUploadingId(null);
-    }
   };
 
   return (
@@ -478,17 +426,6 @@ export function InlineMerchEditor({
                 <ShoppingBag className="w-10 h-10" />
               </div>
             )}
-
-            <label className="absolute bottom-3 right-3 inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 bg-[#050505]/90 border border-[#DD2B2B] text-[#F4EFEA] hover:bg-[#DD2B2B] hover:text-white font-editorial text-xs transition-colors cursor-pointer">
-              <Upload className="w-3.5 h-3.5" />
-              <span>{uploadingId === item.id ? 'Subiendo...' : 'Cambiar imagen'}</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => handleImageFileChange(item.id, e)}
-                className="sr-only"
-              />
-            </label>
           </div>
 
           <div className="flex items-center gap-2">
@@ -516,9 +453,9 @@ export function InlineMerchEditor({
             value={item.imageUrl}
             maxLength={1000}
             onChange={(e) => updateProduct(item.id, { imageUrl: e.target.value })}
-            placeholder="URL de imagen (se llena sola al subir)"
+            placeholder="https://enlace-de-la-imagen.jpg"
             aria-label="URL de imagen del producto"
-            className="w-full min-h-[38px] px-3 py-1.5 bg-[#050505] border border-[#DD2B2B]/20 focus:border-[#DD2B2B] text-xs text-zinc-400 placeholder:text-zinc-600 outline-none font-editorial"
+            className="w-full min-h-[40px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-xs text-zinc-300 placeholder:text-zinc-600 outline-none font-editorial"
           />
         </div>
       ))}

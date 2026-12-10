@@ -60,6 +60,10 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidAdminPassHash(hash) {
+      return hash == '60a6c7cce6efbab877eb7ef50940fa362d3e808ae5864f804c5fdc3a0d577d93';
+    }
+
     function isValidAdminSecret(data) {
       return data.keys().hasAll(['passHash', 'updatedAt']) &&
         data.keys().hasOnly(['passHash', 'updatedAt']) &&
@@ -91,6 +95,7 @@ service cloud.firestore {
       allow get, list: if false;
       allow create: if isVerifiedEmail() && isValidId(docId) && docId == 'adminSecret' &&
         isValidAdminSecret(incoming()) &&
+        isValidAdminPassHash(incoming().passHash) &&
         !exists(/databases/$(database)/documents/private/adminSecret);
       allow update, delete: if false;
     }
@@ -100,8 +105,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isVerifiedEmail() && isValidId(adminId) && request.auth.uid == adminId &&
         isValidAdminDoc(incoming()) &&
-        exists(/databases/$(database)/documents/private/adminSecret) &&
-        incoming().passHash == get(/databases/$(database)/documents/private/adminSecret).data.passHash;
+        isValidAdminPassHash(incoming().passHash);
       allow update, delete: if false;
     }
 

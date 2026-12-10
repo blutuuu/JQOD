@@ -94,104 +94,122 @@ const MOBILE_APP_LINKS: Record<
 > = {
   instagram: {
     androidIntent:
-      'intent://instagram.com/_u/julianaquedateotrodia/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2Fjulianaquedateotrodia;end',
+      'intent://instagram.com/_u/julianaquedateotrodia/#Intent;action=android.intent.action.VIEW;package=com.instagram.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2Fjulianaquedateotrodia;end',
     iosScheme: 'instagram://user?username=julianaquedateotrodia',
     webUrl: 'https://www.instagram.com/julianaquedateotrodia',
   },
   youtube: {
     androidIntent:
-      'intent://www.youtube.com/@julianaquedateotrodia#Intent;package=com.google.android.youtube;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F%40julianaquedateotrodia;end',
-    iosScheme: 'youtube://www.youtube.com/@julianaquedateotrodia',
+      'intent://www.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw#Intent;action=android.intent.action.VIEW;package=com.google.android.youtube;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.youtube.com%2F%40julianaquedateotrodia;end',
+    iosScheme: 'youtube://www.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw',
     webUrl: 'https://www.youtube.com/@julianaquedateotrodia',
   },
   spotify: {
     androidIntent:
-      'intent://artist/2m6iAL3gp5mysPREyfZTrR#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2Fartist%2F2m6iAL3gp5mysPREyfZTrR;end',
+      'intent://artist/2m6iAL3gp5mysPREyfZTrR#Intent;action=android.intent.action.VIEW;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2Fartist%2F2m6iAL3gp5mysPREyfZTrR;end',
     iosScheme: 'spotify:artist:2m6iAL3gp5mysPREyfZTrR',
     webUrl: 'https://open.spotify.com/artist/2m6iAL3gp5mysPREyfZTrR',
   },
   'youtube-music': {
     androidIntent:
-      'intent://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw#Intent;package=com.google.android.apps.youtube.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.youtube.com%2Fchannel%2FUC8s8HTaAtCBE5aKUcMLzIPw;end',
-    iosScheme: 'youtubemusic://channel/UC8s8HTaAtCBE5aKUcMLzIPw',
+      'intent://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw#Intent;action=android.intent.action.VIEW;package=com.google.android.apps.youtube.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.youtube.com%2Fchannel%2FUC8s8HTaAtCBE5aKUcMLzIPw;end',
+    iosScheme: 'youtubemusic://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw',
     webUrl: 'https://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw',
   },
   soundcloud: {
     androidIntent:
-      'intent://soundcloud.com/julianaquedateotrodia#Intent;package=com.soundcloud.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fsoundcloud.com%2Fjulianaquedateotrodia;end',
+      'intent://soundcloud.com/julianaquedateotrodia#Intent;action=android.intent.action.VIEW;package=com.soundcloud.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fsoundcloud.com%2Fjulianaquedateotrodia;end',
     webUrl: 'https://soundcloud.com/julianaquedateotrodia',
   },
   tidal: {
     androidIntent:
-      'intent://tidal.com/artist/17771065/u#Intent;package=com.aspiro.tidal;scheme=https;S.browser_fallback_url=https%3A%2F%2Ftidal.com%2Fartist%2F17771065%2Fu;end',
+      'intent://tidal.com/artist/17771065/u#Intent;action=android.intent.action.VIEW;package=com.aspiro.tidal;scheme=https;S.browser_fallback_url=https%3A%2F%2Ftidal.com%2Fartist%2F17771065%2Fu;end',
     iosScheme: 'tidal://artist/17771065',
     webUrl: 'https://tidal.com/artist/17771065/u',
   },
   'apple-music': {
     androidIntent:
-      'intent://music.apple.com/us/artist/juliana-qu%C3%A9date-otro-dia/1491288826#Intent;package=com.apple.android.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.apple.com%2Fus%2Fartist%2Fjuliana-qu%25C3%25A9date-otro-dia%2F1491288826;end',
+      'intent://music.apple.com/us/artist/juliana-qu%C3%A9date-otro-dia/1491288826#Intent;action=android.intent.action.VIEW;package=com.apple.android.music;scheme=https;S.browser_fallback_url=https%3A%2F%2Fmusic.apple.com%2Fus%2Fartist%2Fjuliana-qu%25C3%25A9date-otro-dia%2F1491288826;end',
     iosScheme: 'music://music.apple.com/us/artist/juliana-qu%C3%A9date-otro-dia/1491288826',
     webUrl: 'https://music.apple.com/us/artist/juliana-quédate-otro-dia/1491288826',
   },
   deezer: {
     androidIntent:
-      'intent://link.deezer.com/s/35ceITwSULjfyOfiEcgWm#Intent;package=deezer.android.app;scheme=https;S.browser_fallback_url=https%3A%2F%2Flink.deezer.com%2Fs%2F35ceITwSULjfyOfiEcgWm;end',
+      'intent://link.deezer.com/s/35ceITwSULjfyOfiEcgWm#Intent;action=android.intent.action.VIEW;package=deezer.android.app;scheme=https;S.browser_fallback_url=https%3A%2F%2Flink.deezer.com%2Fs%2F35ceITwSULjfyOfiEcgWm;end',
     webUrl: 'https://link.deezer.com/s/35ceITwSULjfyOfiEcgWm',
   },
 };
 
-function handleMobileAppClick(
-  event: React.MouseEvent<HTMLAnchorElement>,
-  appId: string
-) {
-  const config = MOBILE_APP_LINKS[appId];
-  if (!config || typeof navigator === 'undefined') return;
-
+function getMobilePlatform(): 'android' | 'ios' | 'desktop' {
+  if (typeof navigator === 'undefined') return 'desktop';
   const ua = navigator.userAgent || '';
-  const isAndroid = /Android/i.test(ua);
-  const isIOS =
+  if (/Android/i.test(ua)) return 'android';
+  if (
     /iPhone|iPad|iPod/i.test(ua) ||
-    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua))
+  ) {
+    return 'ios';
+  }
+  return 'desktop';
+}
 
-  if (!isAndroid && !isIOS) return;
+function getAnchorPlatformProps(appId: string, webUrl: string) {
+  const platform = getMobilePlatform();
+  const config = MOBILE_APP_LINKS[appId];
 
-  event.preventDefault();
-
-  if (isAndroid) {
-    window.location.href = config.androidIntent;
-    return;
+  if (!config || platform === 'desktop') {
+    return {
+      href: webUrl,
+      target: '_blank' as const,
+      rel: 'noopener noreferrer',
+    };
   }
 
+  if (platform === 'android') {
+    return {
+      href: config.androidIntent,
+    };
+  }
+
+  // iOS: keep standard href without target="_blank" so Universal Links & custom schemes route cleanly
   if (!config.iosScheme) {
-    window.location.href = config.webUrl;
-    return;
+    return {
+      href: config.webUrl,
+    };
   }
 
-  let settled = false;
-  const cleanup = () => {
-    settled = true;
-    window.clearTimeout(fallbackTimer);
-    document.removeEventListener('visibilitychange', onLeave);
-    window.removeEventListener('pagehide', cleanup);
-    window.removeEventListener('blur', cleanup);
+  const iosScheme = config.iosScheme;
+  return {
+    href: config.webUrl,
+    onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+      event.preventDefault();
+      let settled = false;
+      const cleanup = () => {
+        settled = true;
+        window.clearTimeout(fallbackTimer);
+        document.removeEventListener('visibilitychange', onLeave);
+        window.removeEventListener('pagehide', cleanup);
+        window.removeEventListener('blur', cleanup);
+      };
+      const onLeave = () => {
+        if (document.hidden) cleanup();
+      };
+
+      const fallbackTimer = window.setTimeout(() => {
+        if (settled) return;
+        cleanup();
+        if (!document.hidden) {
+          window.location.href = config.webUrl;
+        }
+      }, 950);
+
+      document.addEventListener('visibilitychange', onLeave);
+      window.addEventListener('pagehide', cleanup);
+      window.addEventListener('blur', cleanup);
+
+      window.location.href = iosScheme;
+    },
   };
-  const onLeave = () => {
-    if (document.hidden) cleanup();
-  };
-
-  const fallbackTimer = window.setTimeout(() => {
-    if (settled) return;
-    cleanup();
-    if (!document.hidden) {
-      window.location.href = config.webUrl;
-    }
-  }, 950);
-
-  document.addEventListener('visibilitychange', onLeave);
-  window.addEventListener('pagehide', cleanup);
-  window.addEventListener('blur', cleanup);
-
-  window.location.href = config.iosScheme;
 }
 
 const DEFAULT_EVENTS: EventItem[] = [
@@ -1236,10 +1254,7 @@ export default function App() {
                   {QUICK_ICONS.map((item) => (
                     <a
                       key={item.id}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => handleMobileAppClick(e, item.id)}
+                      {...getAnchorPlatformProps(item.id, item.url)}
                       aria-label={`${BAND_NAME} en ${item.name}`}
                       title={item.name}
                       className="w-11 h-11 flex items-center justify-center border border-transparent hover:border-[#DD2B2B]/40 text-[#DD2B2B] hover:text-[#FF4242] hover:bg-[#DD2B2B]/10 hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
@@ -1281,10 +1296,7 @@ export default function App() {
                     {MUSIC_LINKS.map((link) => (
                       <a
                         key={link.id}
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => handleMobileAppClick(e, link.id)}
+                        {...getAnchorPlatformProps(link.id, link.url)}
                         aria-label={link.label}
                         title={link.label}
                         className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-[#DD2B2B] hover:text-[#FF4242] hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
@@ -1341,7 +1353,6 @@ export default function App() {
                       <LazyInlineMerchEditor
                         merch={draftMerch}
                         onChange={setDraftMerch}
-                        onUploadError={setAdminErrorMsg}
                       />
                     </Suspense>
                   ) : (
