@@ -1023,6 +1023,11 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+
+    if (typeof window !== 'undefined' && !window.history.state) {
+      window.history.replaceState({ view: 'home' }, '');
+    }
+
     fetchPublicSiteContent()
       .then((data: BandContent | null) => {
         if (!active || !data) return;
@@ -1039,9 +1044,17 @@ export default function App() {
         // Fallback smoothly to initial bundled data
       });
 
-    const handlePopState = () => {
-      setActiveView('home');
-      setZoomedItem(null);
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as { view?: string } | null;
+      if (state?.view === 'merch') {
+        setActiveView('merch');
+        setZoomedItem(null);
+      } else if (state?.view === 'zoom') {
+        // preserve zoom if navigated forward to it
+      } else {
+        setActiveView('home');
+        setZoomedItem(null);
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -1409,7 +1422,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    window.history.back();
+                    if (window.history.state?.view === 'merch' || window.history.state?.view === 'zoom') {
+                      window.history.back();
+                    } else {
+                      setActiveView('home');
+                      setZoomedItem(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
                   }}
                   className="inline-flex items-center gap-2 min-h-[44px] pr-3 font-editorial italic text-sm text-zinc-400 hover:text-[#DD2B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
                 >
@@ -1437,7 +1456,10 @@ export default function App() {
                   <MerchProductCard
                     key={item.id}
                     item={item}
-                    onSelect={(selected) => setZoomedItem(selected)}
+                    onSelect={(selected) => {
+                      window.history.pushState({ view: 'zoom' }, '');
+                      setZoomedItem(selected);
+                    }}
                   />
                 ))}
               </div>
@@ -1448,7 +1470,13 @@ export default function App() {
             {zoomedItem && (
               <MerchZoomLightbox
                 item={zoomedItem}
-                onClose={() => setZoomedItem(null)}
+                onClose={() => {
+                  if (window.history.state?.view === 'zoom') {
+                    window.history.back();
+                  } else {
+                    setZoomedItem(null);
+                  }
+                }}
               />
             )}
           </AnimatePresence>
