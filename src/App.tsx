@@ -35,12 +35,12 @@ const QUICK_ICONS: Array<{
   {
     id: 'instagram',
     name: 'Instagram',
-    url: 'https://instagram.com',
+    url: 'https://www.instagram.com/julianaquedateotrodia',
   },
   {
     id: 'youtube',
     name: 'YouTube',
-    url: 'https://youtube.com',
+    url: 'https://www.youtube.com/@julianaquedateotrodia',
   },
 ];
 
@@ -53,37 +53,37 @@ const MUSIC_LINKS: Array<{
   {
     id: 'spotify',
     label: 'Spotify',
-    url: 'https://spotify.com',
+    url: 'https://open.spotify.com/artist/2m6iAL3gp5mysPREyfZTrR',
     platform: 'spotify',
   },
   {
     id: 'youtube-music',
     label: 'YouTube Music',
-    url: 'https://music.youtube.com',
+    url: 'https://music.youtube.com/channel/UC8s8HTaAtCBE5aKUcMLzIPw',
     platform: 'youtube-music',
   },
   {
     id: 'soundcloud',
     label: 'SoundCloud',
-    url: 'https://soundcloud.com',
+    url: 'https://soundcloud.com/julianaquedateotrodia',
     platform: 'soundcloud',
   },
   {
     id: 'tidal',
     label: 'TIDAL',
-    url: 'https://tidal.com',
+    url: 'https://tidal.com/artist/17771065/u',
     platform: 'tidal',
   },
   {
     id: 'apple-music',
     label: 'Apple Music',
-    url: 'https://music.apple.com',
+    url: 'https://music.apple.com/us/artist/juliana-quédate-otro-dia/1491288826',
     platform: 'apple',
   },
   {
     id: 'deezer',
     label: 'Deezer',
-    url: 'https://deezer.com',
+    url: 'https://link.deezer.com/s/35ceITwSULjfyOfiEcgWm',
     platform: 'deezer',
   },
 ];
