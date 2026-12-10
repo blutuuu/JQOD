@@ -16,4 +16,5 @@ export interface MerchItem {
 export interface BandContent {
   events: EventItem[];
   merch: MerchItem[];
+  contact?: string;
 }

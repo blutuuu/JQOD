@@ -255,6 +255,9 @@ const LazyInlineEnVivoEditor = lazy(() =>
 const LazyInlineMerchEditor = lazy(() =>
   import('./AdminEditor').then((mod) => ({ default: mod.InlineMerchEditor }))
 );
+const LazyInlineContactEditor = lazy(() =>
+  import('./AdminEditor').then((mod) => ({ default: mod.InlineContactEditor }))
+);
 
 function VectorTrianglesLogo({ className = 'w-full h-auto' }: { className?: string }) {
   return (
@@ -1005,11 +1008,13 @@ export default function App() {
 
   const [events, setEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
   const [merch, setMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
+  const [contact, setContact] = useState<string>('');
 
   const [showAdminPrompt, setShowAdminPrompt] = useState<boolean>(false);
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [draftEvents, setDraftEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
   const [draftMerch, setDraftMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
+  const [draftContact, setDraftContact] = useState<string>('');
   const [savingAdmin, setSavingAdmin] = useState<boolean>(false);
   const [adminStatusMsg, setAdminStatusMsg] = useState<string>('');
   const [adminErrorMsg, setAdminErrorMsg] = useState<string>('');
@@ -1025,6 +1030,10 @@ export default function App() {
         setDraftEvents(data.events);
         setMerch(data.merch);
         setDraftMerch(data.merch);
+        if (typeof data.contact === 'string') {
+          setContact(data.contact);
+          setDraftContact(data.contact);
+        }
       })
       .catch(() => {
         // Fallback smoothly to initial bundled data
@@ -1105,6 +1114,7 @@ export default function App() {
     const result = await saveAdminContent({
       events: draftEvents,
       merch: draftMerch,
+      contact: draftContact,
     });
 
     setSavingAdmin(false);
@@ -1115,6 +1125,10 @@ export default function App() {
 
     setEvents(result.content.events);
     setMerch(result.content.merch);
+    if (typeof result.content.contact === 'string') {
+      setContact(result.content.contact);
+      setDraftContact(result.content.contact);
+    }
     setDraftEvents(result.content.events);
     setDraftMerch(result.content.merch);
     setAdminStatusMsg('Cambios guardados.');
@@ -1356,6 +1370,27 @@ export default function App() {
                     </div>
                   )}
                 </section>
+
+                {/* 4. Contacto */}
+                {(isAdmin || (contact && contact.trim().length > 0)) && (
+                  <section aria-labelledby="contacto-heading">
+                    <SectionDivider title="Contacto" id="contacto-heading" />
+                    {isAdmin ? (
+                      <Suspense fallback={null}>
+                        <LazyInlineContactEditor
+                          contact={draftContact}
+                          onChange={setDraftContact}
+                        />
+                      </Suspense>
+                    ) : (
+                      <div className="bg-[#0A0809] border border-[#DD2B2B]/25 p-5 text-center">
+                        <p className="font-editorial text-sm text-[#F4EFEA] whitespace-pre-line leading-relaxed">
+                          {contact}
+                        </p>
+                      </div>
+                    )}
+                  </section>
+                )}
               </motion.div>
             </main>
           ) : (

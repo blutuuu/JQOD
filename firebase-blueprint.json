@@ -13,6 +13,10 @@
           "type": "array",
           "description": "List of merch product items with title, imageUrl, and optional cropX/cropY/cropZoom framing (max 50)"
         },
+        "contact": {
+          "type": "string",
+          "description": "Editable contact info text for bookings and management"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

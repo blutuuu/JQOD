@@ -716,16 +716,19 @@ export async function saveAdminContent(
     });
   }
 
+  const contact = (content.contact || '').trim().slice(0, 2000);
+
   const path = 'site/public';
   try {
     await setDoc(doc(db, 'site', 'public'), {
       events: sanitizedEvents,
       merch: sanitizedMerch,
+      contact,
       updatedAt: serverTimestamp(),
     });
     return {
       ok: true,
-      content: { events: sanitizedEvents, merch: sanitizedMerch },
+      content: { events: sanitizedEvents, merch: sanitizedMerch, contact },
     };
   } catch (err) {
     const code = (err as { code?: string })?.code || '';
@@ -741,4 +744,29 @@ export async function saveAdminContent(
       return { ok: false, error: 'No se pudieron guardar los cambios en Firestore.' };
     }
   }
+}
+
+export function InlineContactEditor({
+  contact,
+  onChange,
+}: {
+  contact: string;
+  onChange: (val: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <textarea
+        value={contact}
+        maxLength={2000}
+        rows={4}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Información de contacto, booking o management..."
+        aria-label="Texto de contacto"
+        className="w-full p-3 bg-[#0A0809] border border-[#DD2B2B]/30 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial resize-y"
+      />
+      <p className="font-editorial italic text-[11px] text-zinc-500 text-right">
+        {contact.length}/2000 caracteres
+      </p>
+    </div>
+  );
 }

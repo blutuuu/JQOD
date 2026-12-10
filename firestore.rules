@@ -55,11 +55,12 @@ service cloud.firestore {
 
     function isValidSiteContent(data) {
       return data.keys().hasAll(['events', 'merch', 'updatedAt']) &&
-        data.keys().hasOnly(['events', 'merch', 'updatedAt']) &&
+        data.keys().hasOnly(['events', 'merch', 'contact', 'updatedAt']) &&
         data.events is list && data.events.size() <= 50 &&
         (data.events.size() == 0 || isValidEventItem(data.events[0])) &&
         data.merch is list && data.merch.size() <= 50 &&
         (data.merch.size() == 0 || isValidMerchItem(data.merch[0])) &&
+        (!('contact' in data) || (data.contact is string && data.contact.size() <= 2000)) &&
         data.updatedAt == request.time;
     }
 
@@ -89,7 +90,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) && isAdmin();
       allow update: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['events', 'merch', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['events', 'merch', 'contact', 'updatedAt']) &&
         isAdmin();
       allow delete: if false;
     }
