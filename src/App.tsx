@@ -8,7 +8,6 @@ import type { User } from 'firebase/auth';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ArrowLeft, ShoppingBag, X } from 'lucide-react';
 import { fetchPublicSiteContent } from './firebase';
-import { OfflineIndicator, PWAInstallButton } from './PWAInstallButton';
 import type { BandContent, EventItem, MerchItem } from './types';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
 import vinylImg from './assets/images/merch_vinyl_band_1796892485452.jpg';
@@ -1357,8 +1356,6 @@ export default function App() {
                     </div>
                   )}
                 </section>
-
-                {!isAdmin && <PWAInstallButton />}
               </motion.div>
             </main>
           ) : (
@@ -1412,8 +1409,6 @@ export default function App() {
               />
             )}
           </AnimatePresence>
-
-          <OfflineIndicator />
         </div>
       </LayoutGroup>
     </MotionConfig>
