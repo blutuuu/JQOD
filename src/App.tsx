@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ArrowLeft, ShoppingBag, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { fetchPublicSiteContent } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
 import vinylImg from './assets/images/merch_vinyl_band_1796892485452.jpg';
@@ -862,6 +864,33 @@ const SETTLE_TRANSITION = {
   ease: [0.16, 1, 0.3, 1] as const,
 };
 
+class AppErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#050505] text-[#F4EFEA] flex items-center justify-center px-5 text-center">
+          <p className="font-editorial italic text-sm text-[#DD2B2B]">
+            Ocurrió un problema cargando la página. Recarga para intentar de nuevo.
+          </p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [isReplayingLogo, setIsReplayingLogo] = useState<boolean>(false);
@@ -873,7 +902,7 @@ export default function App() {
   const [merch, setMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
 
   const [showAdminPrompt, setShowAdminPrompt] = useState<boolean>(false);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminUser, setAdminUser] = useState<User | null>(null);
   const [draftEvents, setDraftEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
   const [draftMerch, setDraftMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
   const [savingAdmin, setSavingAdmin] = useState<boolean>(false);
@@ -884,18 +913,13 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/content')
-      .then((res) => (res.ok ? res.json() : null))
+    fetchPublicSiteContent()
       .then((data: BandContent | null) => {
         if (!active || !data) return;
-        if (Array.isArray(data.events)) {
-          setEvents(data.events);
-          setDraftEvents(data.events);
-        }
-        if (Array.isArray(data.merch)) {
-          setMerch(data.merch);
-          setDraftMerch(data.merch);
-        }
+        setEvents(data.events);
+        setDraftEvents(data.events);
+        setMerch(data.merch);
+        setDraftMerch(data.merch);
       })
       .catch(() => {
         // Fallback smoothly to initial bundled data
@@ -942,7 +966,7 @@ export default function App() {
   };
 
   const handleMerchStarTap = () => {
-    if (adminToken) return;
+    if (adminUser) return;
     const now = Date.now();
     if (now - starTapRef.current.lastTap > 1200) {
       starTapRef.current.count = 1;
@@ -957,8 +981,8 @@ export default function App() {
     }
   };
 
-  const handleAdminAuthenticated = (token: string) => {
-    setAdminToken(token);
+  const handleAdminAuthenticated = (user: User) => {
+    setAdminUser(user);
     setShowAdminPrompt(false);
     setDraftEvents(events);
     setDraftMerch(merch);
@@ -967,13 +991,13 @@ export default function App() {
   };
 
   const handleSaveAdmin = async () => {
-    if (!adminToken || savingAdmin) return;
+    if (!adminUser || savingAdmin) return;
     setSavingAdmin(true);
     setAdminStatusMsg('');
     setAdminErrorMsg('');
 
     const { saveAdminContent } = await import('./AdminEditor');
-    const result = await saveAdminContent(adminToken, {
+    const result = await saveAdminContent({
       events: draftEvents,
       merch: draftMerch,
     });
@@ -992,15 +1016,26 @@ export default function App() {
   };
 
   const handleExitAdmin = () => {
-    setAdminToken(null);
+    setAdminUser(null);
     setShowAdminPrompt(false);
     setAdminStatusMsg('');
     setAdminErrorMsg('');
   };
 
-  const isAdmin = Boolean(adminToken);
+  const handleSignOutAdmin = async () => {
+    handleExitAdmin();
+    try {
+      const { signOutAdmin } = await import('./AdminEditor');
+      await signOutAdmin();
+    } catch {
+      // ignore sign-out error
+    }
+  };
+
+  const isAdmin = Boolean(adminUser);
 
   return (
+    <AppErrorBoundary>
     <MotionConfig reducedMotion="never">
       <LayoutGroup>
         <div className="min-h-screen bg-[#050505] text-[#F4EFEA] selection:bg-[#DD2B2B] selection:text-white">
@@ -1127,6 +1162,7 @@ export default function App() {
                       errorMsg={adminErrorMsg}
                       onSave={handleSaveAdmin}
                       onExit={handleExitAdmin}
+                      onSignOut={handleSignOutAdmin}
                     />
                   </Suspense>
                 )}
@@ -1192,10 +1228,9 @@ export default function App() {
                     </Suspense>
                   )}
 
-                  {isAdmin && adminToken ? (
+                  {isAdmin && adminUser ? (
                     <Suspense fallback={null}>
                       <LazyInlineMerchEditor
-                        token={adminToken}
                         merch={draftMerch}
                         onChange={setDraftMerch}
                         onUploadError={setAdminErrorMsg}
@@ -1277,5 +1312,6 @@ export default function App() {
         </div>
       </LayoutGroup>
     </MotionConfig>
+    </AppErrorBoundary>
   );
 }

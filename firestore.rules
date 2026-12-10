@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidEventItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'label', 'url']) &&
+        item.keys().hasOnly(['id', 'label', 'url']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+        item.label is string && item.label.size() >= 1 && item.label.size() <= 120 &&
+        item.url is string && item.url.size() >= 8 && item.url.size() <= 500 &&
+        item.url.matches('^https?://.+');
+    }
+
+    function isValidMerchItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'title', 'imageUrl']) &&
+        item.keys().hasOnly(['id', 'title', 'imageUrl']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+        item.title is string && item.title.size() >= 1 && item.title.size() <= 120 &&
+        item.imageUrl is string && item.imageUrl.size() >= 1 && item.imageUrl.size() <= 1000 &&
+        !item.imageUrl.matches('^data:.*');
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['events', 'merch', 'updatedAt']) &&
+        data.keys().hasOnly(['events', 'merch', 'updatedAt']) &&
+        data.events is list && data.events.size() <= 50 &&
+        (data.events.size() == 0 || isValidEventItem(data.events[0])) &&
+        data.merch is list && data.merch.size() <= 50 &&
+        (data.merch.size() == 0 || isValidMerchItem(data.merch[0])) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminSecret(data) {
+      return data.keys().hasAll(['passHash', 'updatedAt']) &&
+        data.keys().hasOnly(['passHash', 'updatedAt']) &&
+        data.passHash is string && data.passHash.size() == 64 &&
+        data.passHash.matches('^[a-f0-9]{64}$') &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminDoc(data) {
+      return data.keys().hasAll(['role', 'passHash', 'createdAt']) &&
+        data.keys().hasOnly(['role', 'passHash', 'createdAt']) &&
+        data.role == 'admin' &&
+        data.passHash is string && data.passHash.size() == 64 &&
+        data.passHash.matches('^[a-f0-9]{64}$') &&
+        data.createdAt == request.time;
+    }
+
+    match /site/{docId} {
+      allow get: if isValidId(docId) && docId == 'public';
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) && isAdmin();
+      allow update: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['events', 'merch', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    match /private/{docId} {
+      allow get, list: if false;
+      allow create: if isVerifiedEmail() && isValidId(docId) && docId == 'adminSecret' &&
+        isValidAdminSecret(incoming()) &&
+        !exists(/databases/$(database)/documents/private/adminSecret);
+      allow update, delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list: if false;
+      allow create: if isVerifiedEmail() && isValidId(adminId) && request.auth.uid == adminId &&
+        isValidAdminDoc(incoming()) &&
+        exists(/databases/$(database)/documents/private/adminSecret) &&
+        incoming().passHash == get(/databases/$(database)/documents/private/adminSecret).data.passHash;
+      allow update, delete: if false;
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

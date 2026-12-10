@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Public band links for En vivo concerts and Merch catalog items",
+      "type": "object",
+      "properties": {
+        "events": {
+          "type": "array",
+          "description": "List of upcoming concert links (max 50)"
+        },
+        "merch": {
+          "type": "array",
+          "description": "List of merch product items with title and imageUrl (max 50)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["events", "merch", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized admin UID marker document",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Administrator role"
+        },
+        "passHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 verification hash matching /private/adminSecret"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of admin authorization"
+        }
+      },
+      "required": ["role", "passHash", "createdAt"]
+    },
+    "AdminSecret": {
+      "title": "AdminSecret",
+      "description": "Write-only-by-owner, never-client-readable shared passcode hash",
+      "type": "object",
+      "properties": {
+        "passHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hash of shared admin passcode"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of secret initialization"
+        }
+      },
+      "required": ["passHash", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/site/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Public band content singleton at /site/public"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Authorized admin UID registry"
+    },
+    "/private/{docId}": {
+      "schema": { "$ref": "#/entities/AdminSecret" },
+      "description": "Non-readable passcode hash singleton at /private/adminSecret"
+    }
+  }
+}
