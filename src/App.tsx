@@ -88,6 +88,76 @@ const MUSIC_LINKS: Array<{
   },
 ];
 
+const MOBILE_APP_LINKS: Partial<
+  Record<
+    'instagram' | 'spotify',
+    { androidIntent: string; iosScheme: string; webUrl: string }
+  >
+> = {
+  instagram: {
+    androidIntent:
+      'intent://instagram.com/_u/julianaquedateotrodia/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2Fjulianaquedateotrodia;end',
+    iosScheme: 'instagram://user?username=julianaquedateotrodia',
+    webUrl: 'https://www.instagram.com/julianaquedateotrodia',
+  },
+  spotify: {
+    androidIntent:
+      'intent://artist/2m6iAL3gp5mysPREyfZTrR#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=https%3A%2F%2Fopen.spotify.com%2Fartist%2F2m6iAL3gp5mysPREyfZTrR;end',
+    iosScheme: 'spotify:artist:2m6iAL3gp5mysPREyfZTrR',
+    webUrl: 'https://open.spotify.com/artist/2m6iAL3gp5mysPREyfZTrR',
+  },
+};
+
+function handleMobileAppClick(
+  event: React.MouseEvent<HTMLAnchorElement>,
+  appId: string
+) {
+  const config =
+    appId === 'instagram' || appId === 'spotify' ? MOBILE_APP_LINKS[appId] : undefined;
+  if (!config || typeof navigator === 'undefined') return;
+
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+
+  if (!isAndroid && !isIOS) return;
+
+  event.preventDefault();
+
+  if (isAndroid) {
+    window.location.href = config.androidIntent;
+    return;
+  }
+
+  let settled = false;
+  const cleanup = () => {
+    settled = true;
+    window.clearTimeout(fallbackTimer);
+    document.removeEventListener('visibilitychange', onLeave);
+    window.removeEventListener('pagehide', cleanup);
+    window.removeEventListener('blur', cleanup);
+  };
+  const onLeave = () => {
+    if (document.hidden) cleanup();
+  };
+
+  const fallbackTimer = window.setTimeout(() => {
+    if (settled) return;
+    cleanup();
+    if (!document.hidden) {
+      window.location.href = config.webUrl;
+    }
+  }, 950);
+
+  document.addEventListener('visibilitychange', onLeave);
+  window.addEventListener('pagehide', cleanup);
+  window.addEventListener('blur', cleanup);
+
+  window.location.href = config.iosScheme;
+}
+
 const DEFAULT_EVENTS: EventItem[] = [
   {
     id: 'concierto-boro-room',
@@ -1133,6 +1203,7 @@ export default function App() {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={(e) => handleMobileAppClick(e, item.id)}
                       aria-label={`${BAND_NAME} en ${item.name}`}
                       title={item.name}
                       className="w-11 h-11 flex items-center justify-center border border-transparent hover:border-[#DD2B2B]/40 text-[#DD2B2B] hover:text-[#FF4242] hover:bg-[#DD2B2B]/10 hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
@@ -1177,6 +1248,7 @@ export default function App() {
                         href={link.url}
                         target="_blank"
                         rel="noopener noreferrer"
+                        onClick={(e) => handleMobileAppClick(e, link.id)}
                         aria-label={link.label}
                         title={link.label}
                         className="w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center text-[#DD2B2B] hover:text-[#FF4242] hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
