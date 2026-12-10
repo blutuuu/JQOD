@@ -1038,8 +1038,17 @@ export default function App() {
       .catch(() => {
         // Fallback smoothly to initial bundled data
       });
+
+    const handlePopState = () => {
+      setActiveView('home');
+      setZoomedItem(null);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       active = false;
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
@@ -1355,6 +1364,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
+                          window.history.pushState({ view: 'merch' }, '');
                           setActiveView('merch');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
