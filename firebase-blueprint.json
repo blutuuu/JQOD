@@ -11,7 +11,7 @@
         },
         "merch": {
           "type": "array",
-          "description": "List of merch product items with title and imageUrl (max 50)"
+          "description": "List of merch product items with title, imageUrl, and optional cropX/cropY/cropZoom framing (max 50)"
         },
         "updatedAt": {
           "type": "string",

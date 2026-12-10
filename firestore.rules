@@ -43,11 +43,14 @@ service cloud.firestore {
     function isValidMerchItem(item) {
       return item is map &&
         item.keys().hasAll(['id', 'title', 'imageUrl']) &&
-        item.keys().hasOnly(['id', 'title', 'imageUrl']) &&
+        item.keys().hasOnly(['id', 'title', 'imageUrl', 'cropX', 'cropY', 'cropZoom']) &&
         item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
         item.title is string && item.title.size() >= 1 && item.title.size() <= 120 &&
         item.imageUrl is string && item.imageUrl.size() >= 1 && item.imageUrl.size() <= 1000 &&
-        !item.imageUrl.matches('^data:.*');
+        !item.imageUrl.matches('^data:.*') &&
+        (!('cropX' in item) || (item.cropX is number && item.cropX >= 0 && item.cropX <= 100)) &&
+        (!('cropY' in item) || (item.cropY is number && item.cropY >= 0 && item.cropY <= 100)) &&
+        (!('cropZoom' in item) || (item.cropZoom is number && item.cropZoom >= 1 && item.cropZoom <= 3));
     }
 
     function isValidSiteContent(data) {

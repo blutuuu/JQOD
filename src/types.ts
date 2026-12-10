@@ -8,6 +8,9 @@ export interface MerchItem {
   id: string;
   title: string;
   imageUrl: string;
+  cropX?: number;
+  cropY?: number;
+  cropZoom?: number;
 }
 
 export interface BandContent {

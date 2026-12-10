@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -6,7 +6,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Plus, Save, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Crop, Plus, RotateCcw, Save, ShoppingBag, Trash2, X } from 'lucide-react';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
@@ -379,6 +379,19 @@ export function InlineEnVivoEditor({
   );
 }
 
+function clampNumber(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.max(min, Math.min(max, value));
+}
+
+function getItemFraming(item: MerchItem) {
+  return {
+    cropX: clampNumber(item.cropX ?? 50, 0, 100),
+    cropY: clampNumber(item.cropY ?? 50, 0, 100),
+    cropZoom: clampNumber(item.cropZoom ?? 1, 1, 3),
+  };
+}
+
 export function InlineMerchEditor({
   merch,
   onChange,
@@ -386,6 +399,18 @@ export function InlineMerchEditor({
   merch: MerchItem[];
   onChange: (merch: MerchItem[]) => void;
 }) {
+  const [framingId, setFramingId] = useState<string | null>(null);
+  const dragRef = useRef<{
+    id: string;
+    startX: number;
+    startY: number;
+    originCropX: number;
+    originCropY: number;
+    width: number;
+    height: number;
+    zoom: number;
+  } | null>(null);
+
   const addProduct = () => {
     if (merch.length >= 50) return;
     onChange([
@@ -394,6 +419,9 @@ export function InlineMerchEditor({
         id: `producto-${Date.now()}`,
         title: '',
         imageUrl: tshirtImg,
+        cropX: 50,
+        cropY: 50,
+        cropZoom: 1,
       },
     ]);
   };
@@ -403,62 +431,235 @@ export function InlineMerchEditor({
   };
 
   const removeProduct = (id: string) => {
+    if (framingId === id) setFramingId(null);
     onChange(merch.filter((item) => item.id !== id));
+  };
+
+  const handlePreviewPointerDown = (
+    event: React.PointerEvent<HTMLDivElement>,
+    item: MerchItem
+  ) => {
+    if (framingId !== item.id || !item.imageUrl) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const rect = event.currentTarget.getBoundingClientRect();
+    const { cropX, cropY, cropZoom } = getItemFraming(item);
+    dragRef.current = {
+      id: item.id,
+      startX: event.clientX,
+      startY: event.clientY,
+      originCropX: cropX,
+      originCropY: cropY,
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+      zoom: cropZoom,
+    };
+  };
+
+  const handlePreviewPointerMove = (
+    event: React.PointerEvent<HTMLDivElement>,
+    itemId: string
+  ) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id !== itemId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const sensitivity = 100 / Math.max(1, drag.zoom);
+    const nextX = Math.round(
+      clampNumber(drag.originCropX - (dx / drag.width) * sensitivity, 0, 100) * 10
+    ) / 10;
+    const nextY = Math.round(
+      clampNumber(drag.originCropY - (dy / drag.height) * sensitivity, 0, 100) * 10
+    ) / 10;
+    updateProduct(itemId, { cropX: nextX, cropY: nextY });
+  };
+
+  const handlePreviewPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
   };
 
   return (
     <div className="flex flex-col gap-5">
-      {merch.map((item) => (
-        <div
-          key={item.id}
-          className="bg-[#0A0809] border border-[#DD2B2B]/30 p-3.5 flex flex-col gap-3"
-        >
-          <div className="relative w-full aspect-square overflow-hidden bg-[#050505] border border-[#DD2B2B]/25">
-            {item.imageUrl ? (
-              <img
-                src={item.imageUrl}
-                alt={item.title || 'Producto'}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[#DD2B2B]/60">
-                <ShoppingBag className="w-10 h-10" />
-              </div>
-            )}
-          </div>
+      {merch.map((item) => {
+        const isFraming = framingId === item.id;
+        const { cropX, cropY, cropZoom } = getItemFraming(item);
 
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={item.title}
-              maxLength={120}
-              onChange={(e) => updateProduct(item.id, { title: e.target.value })}
-              placeholder="Nombre del producto"
-              aria-label="Nombre del producto"
-              className="flex-1 min-w-0 min-h-[44px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial"
-            />
-            <button
-              type="button"
-              onClick={() => removeProduct(item.id)}
-              aria-label="Eliminar producto"
-              className="w-11 h-11 flex items-center justify-center text-zinc-400 hover:text-[#FF4D4D] border border-[#DD2B2B]/25 hover:border-[#DD2B2B] transition-colors shrink-0 cursor-pointer"
+        return (
+          <div
+            key={item.id}
+            className="bg-[#0A0809] border border-[#DD2B2B]/30 p-3.5 flex flex-col gap-3"
+          >
+            <div
+              onPointerDown={(e) => handlePreviewPointerDown(e, item)}
+              onPointerMove={(e) => handlePreviewPointerMove(e, item.id)}
+              onPointerUp={handlePreviewPointerUp}
+              onPointerCancel={handlePreviewPointerUp}
+              className={`relative w-full aspect-square overflow-hidden bg-[#050505] border ${
+                isFraming
+                  ? 'border-[#DD2B2B] touch-none select-none cursor-grab active:cursor-grabbing'
+                  : 'border-[#DD2B2B]/25'
+              }`}
             >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
+              {item.imageUrl ? (
+                <>
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title || 'Producto'}
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    style={{
+                      objectPosition: `${cropX}% ${cropY}%`,
+                      transform: cropZoom > 1 ? `scale(${cropZoom})` : undefined,
+                      transformOrigin: `${cropX}% ${cropY}%`,
+                    }}
+                    className="w-full h-full object-cover pointer-events-none"
+                  />
+                  {isFraming && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3"
+                    >
+                      <span className="border-r border-b border-[#DD2B2B]/30" />
+                      <span className="border-r border-b border-[#DD2B2B]/30" />
+                      <span className="border-b border-[#DD2B2B]/30" />
+                      <span className="border-r border-b border-[#DD2B2B]/30" />
+                      <span className="border-r border-b border-[#DD2B2B]/30" />
+                      <span className="border-b border-[#DD2B2B]/30" />
+                      <span className="border-r border-[#DD2B2B]/30" />
+                      <span className="border-r border-[#DD2B2B]/30" />
+                      <span />
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-[#DD2B2B]/60">
+                  <ShoppingBag className="w-10 h-10" />
+                </div>
+              )}
+            </div>
 
-          <input
-            type="url"
-            value={item.imageUrl}
-            maxLength={1000}
-            onChange={(e) => updateProduct(item.id, { imageUrl: e.target.value })}
-            placeholder="https://enlace-de-la-imagen.jpg"
-            aria-label="URL de imagen del producto"
-            className="w-full min-h-[40px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-xs text-zinc-300 placeholder:text-zinc-600 outline-none font-editorial"
-          />
-        </div>
-      ))}
+            {item.imageUrl && (
+              isFraming ? (
+                <div className="bg-[#050505] border border-[#DD2B2B]/35 p-3 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-editorial italic text-xs text-zinc-400">
+                      Arrastra la foto o ajusta:
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateProduct(item.id, { cropX: 50, cropY: 50, cropZoom: 1 })
+                        }
+                        aria-label="Restablecer encuadre"
+                        className="inline-flex items-center gap-1 min-h-[32px] px-2.5 border border-[#DD2B2B]/30 hover:border-[#DD2B2B] text-zinc-300 hover:text-white font-editorial text-xs transition-colors cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Centrar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFramingId(null)}
+                        className="min-h-[32px] px-2.5 bg-[#DD2B2B] hover:bg-[#EF3A3A] text-white font-editorial font-semibold text-xs transition-colors cursor-pointer"
+                      >
+                        Listo
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="flex items-center gap-2.5 text-xs font-editorial text-zinc-300">
+                    <span className="w-14 shrink-0 text-zinc-400">Zoom</span>
+                    <input
+                      type="range"
+                      min={1}
+                      max={2.5}
+                      step={0.05}
+                      value={cropZoom}
+                      onChange={(e) =>
+                        updateProduct(item.id, { cropZoom: Number(e.target.value) })
+                      }
+                      className="flex-1 accent-[#DD2B2B] cursor-pointer"
+                    />
+                  </label>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="flex items-center gap-2 text-xs font-editorial text-zinc-300">
+                      <span className="text-zinc-400 shrink-0">X</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={Math.round(cropX)}
+                        onChange={(e) =>
+                          updateProduct(item.id, { cropX: Number(e.target.value) })
+                        }
+                        className="w-full accent-[#DD2B2B] cursor-pointer"
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-editorial text-zinc-300">
+                      <span className="text-zinc-400 shrink-0">Y</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={Math.round(cropY)}
+                        onChange={(e) =>
+                          updateProduct(item.id, { cropY: Number(e.target.value) })
+                        }
+                        className="w-full accent-[#DD2B2B] cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setFramingId(item.id)}
+                  className="inline-flex items-center justify-center gap-2 w-full min-h-[38px] px-3 py-1.5 bg-[#050505] border border-[#DD2B2B]/25 hover:border-[#DD2B2B] text-zinc-300 hover:text-white font-editorial text-xs tracking-wide transition-colors cursor-pointer"
+                >
+                  <Crop className="w-3.5 h-3.5 text-[#DD2B2B]" />
+                  <span>Ajustar encuadre</span>
+                </button>
+              )
+            )}
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={item.title}
+                maxLength={120}
+                onChange={(e) => updateProduct(item.id, { title: e.target.value })}
+                placeholder="Nombre del producto"
+                aria-label="Nombre del producto"
+                className="flex-1 min-w-0 min-h-[44px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial"
+              />
+              <button
+                type="button"
+                onClick={() => removeProduct(item.id)}
+                aria-label="Eliminar producto"
+                className="w-11 h-11 flex items-center justify-center text-zinc-400 hover:text-[#FF4D4D] border border-[#DD2B2B]/25 hover:border-[#DD2B2B] transition-colors shrink-0 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+
+            <input
+              type="url"
+              value={item.imageUrl}
+              maxLength={1000}
+              onChange={(e) => updateProduct(item.id, { imageUrl: e.target.value })}
+              placeholder="https://enlace-de-la-imagen.jpg"
+              aria-label="URL de imagen del producto"
+              className="w-full min-h-[40px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-xs text-zinc-300 placeholder:text-zinc-600 outline-none font-editorial"
+            />
+          </div>
+        );
+      })}
 
       <button
         type="button"
@@ -504,7 +705,15 @@ export async function saveAdminContent(
         error: 'Cada producto debe tener un nombre y una imagen válida.',
       };
     }
-    sanitizedMerch.push({ id, title, imageUrl });
+    const { cropX, cropY, cropZoom } = getItemFraming(item);
+    sanitizedMerch.push({
+      id,
+      title,
+      imageUrl,
+      cropX: Math.round(cropX * 10) / 10,
+      cropY: Math.round(cropY * 10) / 10,
+      cropZoom: Math.round(cropZoom * 100) / 100,
+    });
   }
 
   const path = 'site/public';

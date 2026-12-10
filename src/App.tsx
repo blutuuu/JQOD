@@ -6,7 +6,7 @@
 import React, { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
-import { ArrowLeft, ShoppingBag, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, ShoppingBag, X } from 'lucide-react';
 import { fetchPublicSiteContent } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
@@ -692,6 +692,9 @@ function MerchProductCard({
   onSelect: (item: MerchItem) => void;
 }) {
   const [imgError, setImgError] = useState(false);
+  const cropX = item.cropX ?? 50;
+  const cropY = item.cropY ?? 50;
+  const cropZoom = item.cropZoom ?? 1;
 
   return (
     <article className="w-full">
@@ -703,13 +706,20 @@ function MerchProductCard({
       >
         <div className="w-full aspect-square overflow-hidden bg-[#0A0809] border border-[#DD2B2B]/25 group-hover:border-[#DD2B2B] transition-colors duration-150">
           {!imgError && item.imageUrl ? (
-            <img
-              src={item.imageUrl}
-              alt={item.title}
-              referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-            />
+            <div className="w-full h-full group-hover:scale-[1.02] transition-transform duration-300">
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                style={{
+                  objectPosition: `${cropX}% ${cropY}%`,
+                  transform: cropZoom > 1 ? `scale(${cropZoom})` : undefined,
+                  transformOrigin: `${cropX}% ${cropY}%`,
+                }}
+                className="w-full h-full object-cover"
+              />
+            </div>
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-b from-[#110809] to-[#050505] p-6">
               <ShoppingBag className="w-10 h-10 text-[#DD2B2B]/70" />
@@ -944,40 +954,11 @@ function MerchZoomLightbox({
 
       <div
         onClick={(e) => e.stopPropagation()}
-        className="mt-4 w-full max-w-lg flex items-center justify-between gap-4"
+        className="mt-4 w-full max-w-lg flex items-center justify-center"
       >
-        <p className="font-editorial font-semibold text-base text-[#F4EFEA] truncate">
+        <p className="font-editorial font-semibold text-base text-[#F4EFEA] text-center truncate">
           {item.title}
         </p>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => applyScale(scale - 0.5)}
-            disabled={scale <= 1}
-            aria-label="Alejar"
-            className="w-11 h-11 flex items-center justify-center border border-[#DD2B2B]/30 bg-[#0A0809] text-[#F4EFEA] hover:border-[#DD2B2B] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => applyScale(1)}
-            aria-label="Restablecer zoom"
-            className="h-11 px-3 flex items-center justify-center border border-[#DD2B2B]/30 bg-[#0A0809] font-editorial text-xs text-zinc-300 hover:border-[#DD2B2B] hover:text-white transition-colors tabular-nums"
-          >
-            {scale.toFixed(1)}×
-          </button>
-          <button
-            type="button"
-            onClick={() => applyScale(scale + 0.5)}
-            disabled={scale >= 4}
-            aria-label="Acercar"
-            className="w-11 h-11 flex items-center justify-center border border-[#DD2B2B]/30 bg-[#0A0809] text-[#F4EFEA] hover:border-[#DD2B2B] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-        </div>
       </div>
     </motion.div>
   );
