@@ -400,8 +400,8 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '75.8621%' }}
         animate={{ x: ['75.8621%', '0%', '0%', '75.8621%'] }}
         transition={{
-          duration: 7.5,
-          times: [0, 0.12, 0.88, 1],
+          duration: 6.5,
+          times: [0, 0.15, 0.82, 1],
           ease: [0.4, 0, 0.2, 1],
         }}
       >
@@ -422,8 +422,8 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 7.5,
-            times: [0, 0.12, 0.25, 0.75, 0.88, 1],
+            duration: 6.5,
+            times: [0, 0.15, 0.28, 0.72, 0.85, 1],
             ease: [0.4, 0, 0.2, 1],
           }}
         >
@@ -444,8 +444,8 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '-161.5385%' }}
         animate={{ x: ['-161.5385%', '0%', '0%', '-161.5385%'] }}
         transition={{
-          duration: 7.5,
-          times: [0, 0.12, 0.88, 1],
+          duration: 6.5,
+          times: [0, 0.15, 0.82, 1],
           ease: [0.4, 0, 0.2, 1],
         }}
       >
@@ -1038,17 +1038,8 @@ export default function App() {
       .catch(() => {
         // Fallback smoothly to initial bundled data
       });
-
-    const handlePopState = () => {
-      setActiveView('home');
-      setZoomedItem(null);
-    };
-
-    window.addEventListener('popstate', handlePopState);
-
     return () => {
       active = false;
-      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
@@ -1077,7 +1068,7 @@ export default function App() {
 
     const timer = window.setTimeout(() => {
       setIsReplayingLogo(false);
-    }, 7500);
+    }, 6500);
 
     return () => window.clearTimeout(timer);
   }, [isReplayingLogo, logoReplayCount]);
@@ -1364,7 +1355,6 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          window.history.pushState({ view: 'merch' }, '');
                           setActiveView('merch');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
@@ -1409,7 +1399,9 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    window.history.back();
+                    setZoomedItem(null);
+                    setActiveView('home');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="inline-flex items-center gap-2 min-h-[44px] pr-3 font-editorial italic text-sm text-zinc-400 hover:text-[#DD2B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
                 >
