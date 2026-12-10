@@ -1038,8 +1038,17 @@ export default function App() {
       .catch(() => {
         // Fallback smoothly to initial bundled data
       });
+
+    const handlePopState = () => {
+      setActiveView('home');
+      setZoomedItem(null);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       active = false;
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
@@ -1355,6 +1364,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
+                          window.history.pushState({ view: 'merch' }, '');
                           setActiveView('merch');
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
@@ -1399,9 +1409,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setZoomedItem(null);
-                    setActiveView('home');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.history.back();
                   }}
                   className="inline-flex items-center gap-2 min-h-[44px] pr-3 font-editorial italic text-sm text-zinc-400 hover:text-[#DD2B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
                 >
