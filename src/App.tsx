@@ -1409,9 +1409,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => {
-                    setZoomedItem(null);
-                    setActiveView('home');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    window.history.back();
                   }}
                   className="inline-flex items-center gap-2 min-h-[44px] pr-3 font-editorial italic text-sm text-zinc-400 hover:text-[#DD2B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
                 >
