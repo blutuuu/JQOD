@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --logo-red: #dd2b2b;
+    --logo-red-bright: #ef3a3a;
+    --bg-canvas: #050505;
+    --bg-surface: #0b090a;
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: #f4efea;
+    font-family: 'Lora', Georgia, serif;
+  }
+
+  .font-gothic {
+    font-family: 'UnifrakturMaguntia', Georgia, serif;
+  }
+
+  .font-editorial {
+    font-family: 'Lora', Georgia, serif;
+  }
+}

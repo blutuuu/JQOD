@@ -1,0 +1,6 @@
+{
+  "name": "TRIAD Band Linktree",
+  "description": "Minimalist red and black music band linktree website with intro animation and custom links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
