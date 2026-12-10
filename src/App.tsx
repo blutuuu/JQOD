@@ -7,6 +7,9 @@ import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ArrowLeft, ShoppingBag, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { BandContent, EventItem, MerchItem } from './types';
+import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
+import vinylImg from './assets/images/merch_vinyl_band_1796892485452.jpg';
+import toteImg from './assets/images/merch_totebag_band_1796892486727.jpg';
 
 const LOGO_RED = '#DD2B2B';
 const INTRO_YELLOW = '#F2B705';
@@ -100,17 +103,17 @@ const DEFAULT_MERCH: MerchItem[] = [
   {
     id: 'camiseta-triangulos',
     title: 'Camiseta Tres Triángulos',
-    imageUrl: '/src/assets/images/merch_tshirt_band_1796892484415.jpg',
+    imageUrl: tshirtImg,
   },
   {
     id: 'vinilo-edicion-limitada',
     title: 'Vinilo Edición Limitada',
-    imageUrl: '/src/assets/images/merch_vinyl_band_1796892485452.jpg',
+    imageUrl: vinylImg,
   },
   {
     id: 'tote-bag-triangulos',
     title: 'Tote Bag Tres Triángulos',
-    imageUrl: '/src/assets/images/merch_totebag_band_1796892486727.jpg',
+    imageUrl: toteImg,
   },
 ];
 
