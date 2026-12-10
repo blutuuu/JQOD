@@ -380,7 +380,7 @@ function IntroAnimationLogo() {
 }
 
 /**
- * 4.75s Reverse-then-Forward Logo Replay
+ * 7.5s Reverse-then-Forward Logo Replay with extended yellow/blue hold
  */
 function ReplayTrianglesAnimation() {
   return (
@@ -400,8 +400,8 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '75.8621%' }}
         animate={{ x: ['75.8621%', '0%', '0%', '75.8621%'] }}
         transition={{
-          duration: 4.75,
-          times: [0, 0.1368, 0.8526, 1],
+          duration: 7.5,
+          times: [0, 0.12, 0.88, 1],
           ease: [0.4, 0, 0.2, 1],
         }}
       >
@@ -422,8 +422,8 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 4.75,
-            times: [0, 0.1368, 0.2842, 0.7053, 0.8526, 1],
+            duration: 7.5,
+            times: [0, 0.12, 0.25, 0.75, 0.88, 1],
             ease: [0.4, 0, 0.2, 1],
           }}
         >
@@ -444,8 +444,8 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '-161.5385%' }}
         animate={{ x: ['-161.5385%', '0%', '0%', '-161.5385%'] }}
         transition={{
-          duration: 4.75,
-          times: [0, 0.1368, 0.8526, 1],
+          duration: 7.5,
+          times: [0, 0.12, 0.88, 1],
           ease: [0.4, 0, 0.2, 1],
         }}
       >
@@ -466,8 +466,8 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 4.75,
-            times: [0, 0.2842, 0.4316, 0.5579, 0.7053, 1],
+            duration: 7.5,
+            times: [0, 0.25, 0.38, 0.62, 0.75, 1],
             ease: [0.4, 0, 0.2, 1],
           }}
         >
@@ -1068,7 +1068,7 @@ export default function App() {
 
     const timer = window.setTimeout(() => {
       setIsReplayingLogo(false);
-    }, 4750);
+    }, 7500);
 
     return () => window.clearTimeout(timer);
   }, [isReplayingLogo, logoReplayCount]);
@@ -1287,7 +1287,7 @@ export default function App() {
                 {/* 1. Música */}
                 <section aria-labelledby="musica-heading">
                   <SectionDivider title="Música" id="musica-heading" />
-                  <div className="flex items-center justify-center gap-2 sm:gap-4 pt-1">
+                  <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1">
                     {MUSIC_LINKS.map((link) => (
                       <a
                         key={link.id}
