@@ -7,7 +7,6 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Crop, Plus, RotateCcw, Save, ShoppingBag, Trash2, X } from 'lucide-react';
-import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
 
@@ -45,6 +44,9 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const onAuthenticatedRef = useRef(onAuthenticated);
+  onAuthenticatedRef.current = onAuthenticated;
+
   useEffect(() => {
     let active = true;
     const current = auth.currentUser;
@@ -57,7 +59,7 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
       .then((res) => {
         if (!active) return;
         if (res.exists) {
-          onAuthenticated(current);
+          onAuthenticatedRef.current(current);
         } else {
           setCheckingSession(false);
         }
@@ -69,7 +71,7 @@ export function AdminAuthGate({ onAuthenticated, onCancel }: AdminAuthGateProps)
     return () => {
       active = false;
     };
-  }, [onAuthenticated]);
+  }, []);
 
   const handlePasswordContinue = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -418,7 +420,7 @@ export function InlineMerchEditor({
       {
         id: `producto-${Date.now()}`,
         title: '',
-        imageUrl: tshirtImg,
+        imageUrl: '',
         cropX: 50,
         cropY: 50,
         cropZoom: 1,
@@ -535,8 +537,11 @@ export function InlineMerchEditor({
                   )}
                 </>
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-[#DD2B2B]/60">
-                  <ShoppingBag className="w-10 h-10" />
+                <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 text-[#DD2B2B]/60 p-4 text-center">
+                  <ShoppingBag className="w-9 h-9" />
+                  <span className="font-editorial text-xs text-zinc-500">
+                    Sin imagen (agrega la URL abajo)
+                  </span>
                 </div>
               )}
             </div>
@@ -699,10 +704,17 @@ export async function saveAdminContent(
     const id = (item.id || '').trim().slice(0, 64);
     const title = (item.title || '').trim().slice(0, 120);
     const imageUrl = (item.imageUrl || '').trim();
-    if (!id || !title || !imageUrl || imageUrl.length > 1000 || imageUrl.startsWith('data:')) {
+    if (
+      !id ||
+      !title ||
+      !imageUrl ||
+      imageUrl.length > 1000 ||
+      /^data:/i.test(imageUrl) ||
+      !/^(https?:\/\/|\/).+/i.test(imageUrl)
+    ) {
       return {
         ok: false,
-        error: 'Cada producto debe tener un nombre y una imagen válida.',
+        error: 'Cada producto debe tener un nombre y una URL de imagen válida.',
       };
     }
     const { cropX, cropY, cropZoom } = getItemFraming(item);

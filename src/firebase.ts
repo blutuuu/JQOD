@@ -13,9 +13,17 @@ import type { BandContent } from './types';
 export const firebaseApp = initializeApp(firebaseConfig);
 
 // Configure Firestore with long-polling to ensure stable connectivity in iframes and preview environments
-initializeFirestore(firebaseApp, {
-  experimentalForceLongPolling: true,
-}, firebaseConfig.firestoreDatabaseId);
+try {
+  initializeFirestore(
+    firebaseApp,
+    {
+      experimentalForceLongPolling: true,
+    },
+    firebaseConfig.firestoreDatabaseId
+  );
+} catch {
+  // Firestore instance already initialized
+}
 
 export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
 export const auth = getAuth(firebaseApp);

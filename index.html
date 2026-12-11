@@ -11,24 +11,26 @@
         try {
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function (regs) {
-              if (regs && regs.length > 0) {
-                var hadSw = false;
-                for (var i = 0; i < regs.length; i++) {
-                  regs[i].unregister();
-                  hadSw = true;
+              if (!regs || regs.length === 0) return;
+              var unregPromises = regs.map(function (reg) {
+                return reg.unregister();
+              });
+              var cachePromise =
+                'caches' in window
+                  ? caches.keys().then(function (names) {
+                      return Promise.all(
+                        names.map(function (name) {
+                          return caches.delete(name);
+                        })
+                      );
+                    })
+                  : Promise.resolve();
+              Promise.all([Promise.all(unregPromises), cachePromise]).then(function () {
+                if (!sessionStorage.getItem('sw_purged_v2')) {
+                  sessionStorage.setItem('sw_purged_v2', '1');
+                  window.location.reload();
                 }
-                if ('caches' in window) {
-                  caches.keys().then(function (names) {
-                    for (var j = 0; j < names.length; j++) {
-                      caches.delete(names[j]);
-                    }
-                    if (hadSw && !sessionStorage.getItem('sw_purged_v2')) {
-                      sessionStorage.setItem('sw_purged_v2', '1');
-                      window.location.reload();
-                    }
-                  });
-                }
-              }
+              });
             });
           }
         } catch (e) {}

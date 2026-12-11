@@ -9,9 +9,6 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react
 import { ShoppingBag, X } from 'lucide-react';
 import { fetchPublicSiteContent } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
-import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
-import vinylImg from './assets/images/merch_vinyl_band_1796892485452.jpg';
-import toteImg from './assets/images/merch_totebag_band_1796892486727.jpg';
 
 const LOGO_RED = '#DD2B2B';
 const INTRO_YELLOW = '#F2B705';
@@ -225,23 +222,7 @@ const DEFAULT_EVENTS: EventItem[] = [
   },
 ];
 
-const DEFAULT_MERCH: MerchItem[] = [
-  {
-    id: 'camiseta-triangulos',
-    title: 'Camiseta Tres Triángulos',
-    imageUrl: tshirtImg,
-  },
-  {
-    id: 'vinilo-edicion-limitada',
-    title: 'Vinilo Edición Limitada',
-    imageUrl: vinylImg,
-  },
-  {
-    id: 'tote-bag-triangulos',
-    title: 'Tote Bag Tres Triángulos',
-    imageUrl: toteImg,
-  },
-];
+const DEFAULT_MERCH: MerchItem[] = [];
 
 const LazyAdminAuthGate = lazy(() =>
   import('./AdminEditor').then((mod) => ({ default: mod.AdminAuthGate }))
@@ -466,8 +447,8 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 7.5,
-            times: [0, 0.25, 0.38, 0.62, 0.75, 1],
+            duration: 6.5,
+            times: [0, 0.15, 0.28, 0.72, 0.85, 1],
             ease: [0.4, 0, 0.2, 1],
           }}
         >
@@ -711,6 +692,10 @@ function MerchProductCard({
   const cropY = item.cropY ?? 50;
   const cropZoom = item.cropZoom ?? 1;
 
+  useEffect(() => {
+    setImgError(false);
+  }, [item.imageUrl]);
+
   return (
     <article className="w-full">
       <button
@@ -763,6 +748,7 @@ function MerchZoomLightbox({
   const [scale, setScale] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [imgError, setImgError] = useState<boolean>(false);
 
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
@@ -910,11 +896,22 @@ function MerchZoomLightbox({
     }
   };
 
-  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const zoomFactor = event.deltaY < 0 ? 1.18 : 0.85;
-    applyScale(scale * zoomFactor, event.clientX, event.clientY);
-  };
+  const applyScaleRef = useRef(applyScale);
+  applyScaleRef.current = applyScale;
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const onNativeWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const zoomFactor = event.deltaY < 0 ? 1.18 : 0.85;
+      applyScaleRef.current(scale * zoomFactor, event.clientX, event.clientY);
+    };
+
+    stage.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => stage.removeEventListener('wheel', onNativeWheel);
+  }, [scale]);
 
   return (
     <motion.div
@@ -946,25 +943,34 @@ function MerchZoomLightbox({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        onWheel={handleWheel}
         className={`relative w-full max-w-lg aspect-square overflow-hidden bg-[#0A0809] border border-[#DD2B2B]/30 touch-none select-none ${
           scale > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
         }`}
       >
-        <img
-          src={item.imageUrl}
-          alt={item.title}
-          referrerPolicy="no-referrer"
-          draggable={false}
-          style={{
-            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
-            transition:
-              isDragging || pinchStartRef.current
-                ? 'none'
-                : 'transform 150ms cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-          className="w-full h-full object-contain will-change-transform"
-        />
+        {!imgError && item.imageUrl ? (
+          <img
+            src={item.imageUrl}
+            alt={item.title}
+            referrerPolicy="no-referrer"
+            draggable={false}
+            onError={() => setImgError(true)}
+            style={{
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
+              transition:
+                isDragging || pinchStartRef.current
+                  ? 'none'
+                  : 'transform 150ms cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+            className="w-full h-full object-contain will-change-transform"
+          />
+        ) : (
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-[#DD2B2B]/70 p-6">
+            <ShoppingBag className="w-12 h-12" />
+            <span className="font-editorial italic text-sm text-[#A39A96] text-center">
+              Imagen no disponible
+            </span>
+          </div>
+        )}
       </div>
 
       <div
@@ -1127,6 +1133,7 @@ export default function App() {
     setShowAdminPrompt(false);
     setDraftEvents(events);
     setDraftMerch(merch);
+    setDraftContact(contact);
     setAdminStatusMsg('');
     setAdminErrorMsg('');
   };
@@ -1326,7 +1333,7 @@ export default function App() {
                     id="musica-heading"
                     onRightEdgeClick={handleAdminAccessTap}
                   />
-                  <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1 relative">
+                  <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1">
                     {MUSIC_LINKS.map((link) => (
                       <a
                         key={link.id}
@@ -1341,11 +1348,6 @@ export default function App() {
                         />
                       </a>
                     ))}
-                    <span
-                      onClick={handleAdminAccessTap}
-                      aria-hidden="true"
-                      className="absolute right-0 top-0 bottom-0 w-8 select-none cursor-default"
-                    />
                   </div>
                 </section>
 
