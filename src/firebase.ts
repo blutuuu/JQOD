@@ -1,11 +1,23 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { doc, getDoc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+} from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 import type { BandContent } from './types';
 
 export const firebaseApp = initializeApp(firebaseConfig);
-export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
+
+// Configure Firestore with long-polling to ensure stable connectivity in iframes and preview environments
+initializeFirestore(firebaseApp, {
+  experimentalForceLongPolling: true,
+}, firebaseConfig.firestoreDatabaseId);
+
+export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
 export const auth = getAuth(firebaseApp);
 
 export enum OperationType {
@@ -82,8 +94,18 @@ export async function fetchPublicSiteContent(): Promise<BandContent | null> {
     return {
       events: data.events,
       merch: data.merch,
+      contact: typeof data.contact === 'string' ? data.contact : '',
     };
   } catch (error) {
+    const code = (error as { code?: string })?.code;
+    if (
+      code === 'unavailable' ||
+      (error instanceof Error &&
+        (error.message.includes('offline') || error.message.includes('unavailable')))
+    ) {
+      return null;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
+

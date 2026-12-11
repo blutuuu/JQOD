@@ -6,7 +6,7 @@
 import React, { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
-import { ArrowLeft, ShoppingBag, X } from 'lucide-react';
+import { ShoppingBag, X } from 'lucide-react';
 import { fetchPublicSiteContent } from './firebase';
 import type { BandContent, EventItem, MerchItem } from './types';
 import tshirtImg from './assets/images/merch_tshirt_band_1796892484415.jpg';
@@ -636,10 +636,12 @@ function SectionDivider({
   title,
   id,
   onStarClick,
+  onRightEdgeClick,
 }: {
   title: string;
   id: string;
   onStarClick?: () => void;
+  onRightEdgeClick?: () => void;
 }) {
   return (
     <div className="mb-4">
@@ -648,7 +650,17 @@ function SectionDivider({
         <span onClick={onStarClick} className="inline-flex shrink-0 select-none p-2 -m-2">
           <FlyerStarOrnament className="w-3.5 h-3.5 text-[#DD2B2B]" />
         </span>
-        <span className="h-px flex-1 bg-[#DD2B2B]/35" />
+        <div className="h-px flex-1 bg-[#DD2B2B]/35 relative flex items-center justify-end">
+          {onRightEdgeClick && (
+            <span
+              onClick={onRightEdgeClick}
+              role="button"
+              aria-label="Acceso"
+              tabIndex={-1}
+              className="absolute -right-3 -top-4 -bottom-4 w-14 select-none cursor-default z-10"
+            />
+          )}
+        </div>
       </div>
       <h2
         id={id}
@@ -732,7 +744,7 @@ function MerchProductCard({
             </div>
           )}
         </div>
-        <h3 className="mt-3.5 font-editorial font-semibold text-base tracking-wide text-[#F4EFEA] group-hover:text-white text-center">
+        <h3 className="mt-2.5 font-editorial font-semibold text-xs sm:text-sm tracking-wide text-[#F4EFEA] group-hover:text-white text-center leading-snug line-clamp-2">
           {item.title}
         </h3>
       </button>
@@ -1003,7 +1015,6 @@ export default function App() {
   const [showIntro, setShowIntro] = useState<boolean>(true);
   const [isReplayingLogo, setIsReplayingLogo] = useState<boolean>(false);
   const [logoReplayCount, setLogoReplayCount] = useState<number>(0);
-  const [activeView, setActiveView] = useState<'home' | 'merch'>('home');
   const [zoomedItem, setZoomedItem] = useState<MerchItem | null>(null);
 
   const [events, setEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
@@ -1019,7 +1030,7 @@ export default function App() {
   const [adminStatusMsg, setAdminStatusMsg] = useState<string>('');
   const [adminErrorMsg, setAdminErrorMsg] = useState<string>('');
 
-  const starTapRef = useRef<{ count: number; lastTap: number }>({ count: 0, lastTap: 0 });
+  const adminTapRef = useRef<{ count: number; lastTap: number }>({ count: 0, lastTap: 0 });
 
   useEffect(() => {
     let active = true;
@@ -1046,13 +1057,7 @@ export default function App() {
 
     const handlePopState = (event: PopStateEvent) => {
       const state = event.state as { view?: string } | null;
-      if (state?.view === 'merch') {
-        setActiveView('merch');
-        setZoomedItem(null);
-      } else if (state?.view === 'zoom') {
-        // preserve zoom if navigated forward to it
-      } else {
-        setActiveView('home');
+      if (state?.view !== 'zoom') {
         setZoomedItem(null);
       }
     };
@@ -1101,18 +1106,18 @@ export default function App() {
     setIsReplayingLogo(true);
   };
 
-  const handleMerchStarTap = () => {
+  const handleAdminAccessTap = () => {
     if (adminUser) return;
     const now = Date.now();
-    if (now - starTapRef.current.lastTap > 1200) {
-      starTapRef.current.count = 1;
+    if (now - adminTapRef.current.lastTap > 1500) {
+      adminTapRef.current.count = 1;
     } else {
-      starTapRef.current.count += 1;
+      adminTapRef.current.count += 1;
     }
-    starTapRef.current.lastTap = now;
+    adminTapRef.current.lastTap = now;
 
-    if (starTapRef.current.count >= 3) {
-      starTapRef.current.count = 0;
+    if (adminTapRef.current.count >= 3) {
+      adminTapRef.current.count = 0;
       setShowAdminPrompt(true);
     }
   };
@@ -1218,8 +1223,7 @@ export default function App() {
             </div>
           )}
 
-          {activeView === 'home' ? (
-            <main className="w-full max-w-md mx-auto px-5 pt-14 sm:pt-20 pb-14 flex flex-col items-center">
+            <main className="w-full max-w-md mx-auto px-5 pt-14 sm:pt-20 pb-16 flex flex-col items-center">
               <div className="flex flex-col items-center text-center min-h-[200px]">
                 {!showIntro && (
                   <>
@@ -1306,10 +1310,23 @@ export default function App() {
                   </Suspense>
                 )}
 
+                {showAdminPrompt && !isAdmin && (
+                  <Suspense fallback={null}>
+                    <LazyAdminAuthGate
+                      onAuthenticated={handleAdminAuthenticated}
+                      onCancel={() => setShowAdminPrompt(false)}
+                    />
+                  </Suspense>
+                )}
+
                 {/* 1. Música */}
-                <section aria-labelledby="musica-heading">
-                  <SectionDivider title="Música" id="musica-heading" />
-                  <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1">
+                <section aria-labelledby="musica-heading" className="relative">
+                  <SectionDivider
+                    title="Música"
+                    id="musica-heading"
+                    onRightEdgeClick={handleAdminAccessTap}
+                  />
+                  <div className="flex items-center justify-center gap-3 sm:gap-6 pt-1 relative">
                     {MUSIC_LINKS.map((link) => (
                       <a
                         key={link.id}
@@ -1324,6 +1341,11 @@ export default function App() {
                         />
                       </a>
                     ))}
+                    <span
+                      onClick={handleAdminAccessTap}
+                      aria-hidden="true"
+                      className="absolute right-0 top-0 bottom-0 w-8 select-none cursor-default"
+                    />
                   </div>
                 </section>
 
@@ -1349,50 +1371,47 @@ export default function App() {
                 )}
 
                 {/* 3. Merch */}
-                <section aria-labelledby="merch-heading">
-                  <SectionDivider
-                    title="Merch"
-                    id="merch-heading"
-                    onStarClick={handleMerchStarTap}
-                  />
+                {(isAdmin || merch.length > 0) && (
+                  <section aria-labelledby="merch-heading">
+                    <SectionDivider
+                      title="Merch"
+                      id="merch-heading"
+                    />
 
-                  {showAdminPrompt && !isAdmin && (
-                    <Suspense fallback={null}>
-                      <LazyAdminAuthGate
-                        onAuthenticated={handleAdminAuthenticated}
-                        onCancel={() => setShowAdminPrompt(false)}
-                      />
-                    </Suspense>
-                  )}
-
-                  {isAdmin && adminUser ? (
-                    <Suspense fallback={null}>
-                      <LazyInlineMerchEditor
-                        merch={draftMerch}
-                        onChange={setDraftMerch}
-                      />
-                    </Suspense>
-                  ) : (
-                    <div className="flex flex-col gap-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          window.history.pushState({ view: 'merch' }, '');
-                          setActiveView('merch');
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
-                        className="group flex items-center justify-center gap-3 w-full min-h-[56px] px-5 py-3.5 bg-[#0A0809] border border-[#DD2B2B]/25 hover:border-[#DD2B2B] hover:bg-[#DD2B2B]/[0.07] transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
-                      >
-                        <span className="text-[#DD2B2B] group-hover:text-[#FF4242] transition-colors duration-150 shrink-0">
-                          <ShoppingBag className="w-5 h-5" />
-                        </span>
-                        <span className="font-editorial font-semibold text-[15px] tracking-wide text-[#F4EFEA] group-hover:text-white truncate">
-                          Ver disponibles
-                        </span>
-                      </button>
-                    </div>
-                  )}
-                </section>
+                    {isAdmin && adminUser ? (
+                      <Suspense fallback={null}>
+                        <LazyInlineMerchEditor
+                          merch={draftMerch}
+                          onChange={setDraftMerch}
+                        />
+                      </Suspense>
+                    ) : (
+                      <>
+                        <p className="font-editorial italic text-xs text-[#DD2B2B] text-center -mt-1.5 mb-4 tracking-wide">
+                          Preguntar por disponibilidad
+                        </p>
+                        <div
+                          className={
+                            merch.length === 1
+                              ? 'max-w-[260px] mx-auto w-full'
+                              : 'grid grid-cols-2 gap-3.5 sm:gap-4.5'
+                          }
+                        >
+                          {merch.map((item) => (
+                            <MerchProductCard
+                              key={item.id}
+                              item={item}
+                              onSelect={(selected) => {
+                                window.history.pushState({ view: 'zoom' }, '');
+                                setZoomedItem(selected);
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                )}
 
                 {/* 4. Contacto */}
                 {(isAdmin || (contact && contact.trim().length > 0)) && (
@@ -1416,55 +1435,6 @@ export default function App() {
                 )}
               </motion.div>
             </main>
-          ) : (
-            <main className="w-full max-w-md mx-auto px-5 pt-10 sm:pt-14 pb-16 flex flex-col">
-              <div className="mb-8">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (window.history.state?.view === 'merch' || window.history.state?.view === 'zoom') {
-                      window.history.back();
-                    } else {
-                      setActiveView('home');
-                      setZoomedItem(null);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }
-                  }}
-                  className="inline-flex items-center gap-2 min-h-[44px] pr-3 font-editorial italic text-sm text-zinc-400 hover:text-[#DD2B2B] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Volver</span>
-                </button>
-              </div>
-
-              <header className="text-center mb-10">
-                <h1 className="font-gothic text-[2.5rem] sm:text-[3rem] leading-[1.1] tracking-[0.02em] text-[#F4EFEA]">
-                  Merch
-                </h1>
-                <p className="mt-2.5 font-editorial italic text-sm sm:text-base text-[#DD2B2B] tracking-wide">
-                  Preguntar por disponibilidad
-                </p>
-                <div className="mt-5 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-[#DD2B2B]/35" />
-                  <FlyerStarOrnament className="w-3.5 h-3.5 text-[#DD2B2B] shrink-0" />
-                  <span className="h-px flex-1 bg-[#DD2B2B]/35" />
-                </div>
-              </header>
-
-              <div className="flex flex-col gap-10">
-                {merch.map((item) => (
-                  <MerchProductCard
-                    key={item.id}
-                    item={item}
-                    onSelect={(selected) => {
-                      window.history.pushState({ view: 'zoom' }, '');
-                      setZoomedItem(selected);
-                    }}
-                  />
-                ))}
-              </div>
-            </main>
-          )}
 
           <AnimatePresence>
             {zoomedItem && (
