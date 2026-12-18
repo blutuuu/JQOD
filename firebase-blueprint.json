@@ -13,6 +13,15 @@
           "type": "array",
           "description": "List of merch product items with title, imageUrl, and optional cropX/cropY/cropZoom framing (max 50)"
         },
+        "videos": {
+          "type": "array",
+          "description": "List of embedded YouTube videos with id and YouTube url (max 20)"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Optional public band contact email address for mailto button"
+        },
         "contact": {
           "type": "string",
           "description": "Editable contact info text for bookings and management"

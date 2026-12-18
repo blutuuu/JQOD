@@ -6,9 +6,21 @@ import {
   type User,
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { Crop, Plus, RotateCcw, Save, ShoppingBag, Trash2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Crop,
+  Plus,
+  RotateCcw,
+  Save,
+  ShoppingBag,
+  Trash2,
+  Video,
+  X,
+} from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from './firebase';
-import type { BandContent, EventItem, MerchItem } from './types';
+import type { BandContent, EventItem, MerchItem, VideoItem } from './types';
+import { getYouTubeEmbedUrl, normalizeYouTubeUrl } from './youtube';
 
 const EXPECTED_PASS_HASH = '60a6c7cce6efbab877eb7ef50940fa362d3e808ae5864f804c5fdc3a0d577d93';
 
@@ -678,6 +690,148 @@ export function InlineMerchEditor({
   );
 }
 
+export function InlineVideosEditor({
+  videos,
+  onChange,
+}: {
+  videos: VideoItem[];
+  onChange: (videos: VideoItem[]) => void;
+}) {
+  const addVideo = () => {
+    if (videos.length >= 20) return;
+    onChange([
+      ...videos,
+      {
+        id: `video-${Date.now()}`,
+        url: '',
+      },
+    ]);
+  };
+
+  const updateVideo = (id: string, url: string) => {
+    onChange(videos.map((v) => (v.id === id ? { ...v, url } : v)));
+  };
+
+  const removeVideo = (id: string) => {
+    onChange(videos.filter((v) => v.id !== id));
+  };
+
+  const moveVideo = (index: number, direction: -1 | 1) => {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= videos.length) return;
+    const next = [...videos];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    onChange(next);
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      {videos.length === 0 && (
+        <p className="font-editorial italic text-xs text-zinc-500 text-center py-2">
+          Sin videos — esta sección estará oculta para los visitantes.
+        </p>
+      )}
+
+      {videos.map((video, index) => {
+        const embedUrl = getYouTubeEmbedUrl(video.url);
+        const hasInput = video.url.trim().length > 0;
+        const isFirst = index === 0;
+        const isLast = index === videos.length - 1;
+
+        return (
+          <div
+            key={video.id}
+            className="bg-[#0A0809] border border-[#DD2B2B]/30 p-3.5 flex flex-col gap-3"
+          >
+            {videos.length > 1 && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-editorial italic text-xs text-zinc-400">
+                  Video {index + 1}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => moveVideo(index, -1)}
+                    disabled={isFirst}
+                    aria-label={`Subir video ${index + 1}`}
+                    title="Subir"
+                    className="w-8 h-8 flex items-center justify-center text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none border border-[#DD2B2B]/25 hover:border-[#DD2B2B] transition-colors cursor-pointer"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveVideo(index, 1)}
+                    disabled={isLast}
+                    aria-label={`Bajar video ${index + 1}`}
+                    title="Bajar"
+                    className="w-8 h-8 flex items-center justify-center text-zinc-300 hover:text-white disabled:opacity-30 disabled:pointer-events-none border border-[#DD2B2B]/25 hover:border-[#DD2B2B] transition-colors cursor-pointer"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {embedUrl ? (
+              <div className="w-full aspect-video bg-[#050505] border border-[#DD2B2B]/25 overflow-hidden">
+                <iframe
+                  src={embedUrl}
+                  title="Vista previa del video de YouTube"
+                  loading="lazy"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                  className="w-full h-full border-0"
+                />
+              </div>
+            ) : (
+              <div className="w-full aspect-video bg-[#050505] border border-[#DD2B2B]/20 flex flex-col items-center justify-center gap-1.5 p-4 text-center">
+                <Video className="w-8 h-8 text-[#DD2B2B]/60" />
+                <span className="font-editorial italic text-xs text-zinc-500">
+                  {hasInput
+                    ? 'Enlace no reconocido como video de YouTube válido'
+                    : 'Pega abajo un enlace de YouTube'}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <input
+                type="url"
+                value={video.url}
+                maxLength={500}
+                onChange={(e) => updateVideo(video.id, e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=..."
+                aria-label="Enlace de YouTube"
+                className="flex-1 min-w-0 min-h-[42px] px-3 py-2 bg-[#050505] border border-[#DD2B2B]/25 focus:border-[#DD2B2B] text-xs text-zinc-300 placeholder:text-zinc-600 outline-none font-editorial"
+              />
+              <button
+                type="button"
+                onClick={() => removeVideo(video.id)}
+                aria-label="Eliminar video"
+                className="w-10 h-10 flex items-center justify-center text-zinc-400 hover:text-[#FF4D4D] border border-[#DD2B2B]/25 hover:border-[#DD2B2B] transition-colors shrink-0 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+
+      <button
+        type="button"
+        onClick={addVideo}
+        className="flex items-center justify-center gap-2 w-full min-h-[52px] px-5 py-3 bg-[#0A0809] border border-dashed border-[#DD2B2B]/45 hover:border-[#DD2B2B] hover:bg-[#DD2B2B]/[0.07] text-[#DD2B2B] font-editorial font-semibold text-sm tracking-wide transition-colors cursor-pointer"
+      >
+        <Plus className="w-4 h-4" />
+        <span>Agregar video</span>
+      </button>
+    </div>
+  );
+}
+
 export async function signOutAdmin(): Promise<void> {
   await signOut(auth);
 }
@@ -728,6 +882,27 @@ export async function saveAdminContent(
     });
   }
 
+  const sanitizedVideos: VideoItem[] = [];
+  for (const item of (content.videos ?? []).slice(0, 20)) {
+    const id = (item.id || '').trim().slice(0, 64);
+    const normalizedUrl = normalizeYouTubeUrl(item.url || '');
+    if (!id || !normalizedUrl) {
+      return {
+        ok: false,
+        error: 'Cada video debe tener un enlace válido de YouTube.',
+      };
+    }
+    sanitizedVideos.push({ id, url: normalizedUrl });
+  }
+
+  const email = (content.email || '').trim().slice(0, 254);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      ok: false,
+      error: 'El correo electrónico de contacto no es válido.',
+    };
+  }
+
   const contact = (content.contact || '').trim().slice(0, 2000);
 
   const path = 'site/public';
@@ -735,12 +910,20 @@ export async function saveAdminContent(
     await setDoc(doc(db, 'site', 'public'), {
       events: sanitizedEvents,
       merch: sanitizedMerch,
+      videos: sanitizedVideos,
+      email,
       contact,
       updatedAt: serverTimestamp(),
     });
     return {
       ok: true,
-      content: { events: sanitizedEvents, merch: sanitizedMerch, contact },
+      content: {
+        events: sanitizedEvents,
+        merch: sanitizedMerch,
+        videos: sanitizedVideos,
+        email,
+        contact,
+      },
     };
   } catch (err) {
     const code = (err as { code?: string })?.code || '';
@@ -759,26 +942,50 @@ export async function saveAdminContent(
 }
 
 export function InlineContactEditor({
+  email,
   contact,
+  onEmailChange,
   onChange,
 }: {
+  email: string;
   contact: string;
+  onEmailChange: (val: string) => void;
   onChange: (val: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      <textarea
-        value={contact}
-        maxLength={2000}
-        rows={4}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Información de contacto, booking o management..."
-        aria-label="Texto de contacto"
-        className="w-full p-3 bg-[#0A0809] border border-[#DD2B2B]/30 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial resize-y"
-      />
-      <p className="font-editorial italic text-[11px] text-zinc-500 text-right">
-        {contact.length}/2000 caracteres
-      </p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5">
+        <label
+          htmlFor="admin-contact-email"
+          className="font-editorial italic text-xs text-zinc-400"
+        >
+          Correo del botón principal (a la izquierda de Instagram)
+        </label>
+        <input
+          id="admin-contact-email"
+          type="email"
+          value={email}
+          maxLength={254}
+          onChange={(e) => onEmailChange(e.target.value)}
+          placeholder="correo@ejemplo.com"
+          className="w-full min-h-[42px] px-3 py-2 bg-[#0A0809] border border-[#DD2B2B]/30 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial"
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <textarea
+          value={contact}
+          maxLength={2000}
+          rows={4}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Información de contacto, booking o management..."
+          aria-label="Texto de contacto"
+          className="w-full p-3 bg-[#0A0809] border border-[#DD2B2B]/30 focus:border-[#DD2B2B] text-sm text-[#F4EFEA] placeholder:text-zinc-600 outline-none font-editorial resize-y"
+        />
+        <p className="font-editorial italic text-[11px] text-zinc-500 text-right">
+          {contact.length}/2000 caracteres
+        </p>
+      </div>
     </div>
   );
 }

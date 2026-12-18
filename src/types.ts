@@ -13,8 +13,15 @@ export interface MerchItem {
   cropZoom?: number;
 }
 
+export interface VideoItem {
+  id: string;
+  url: string;
+}
+
 export interface BandContent {
   events: EventItem[];
   merch: MerchItem[];
+  videos?: VideoItem[];
+  email?: string;
   contact?: string;
 }

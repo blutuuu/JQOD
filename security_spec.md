@@ -5,7 +5,7 @@
 2. Writes to `/site/public` require a verified authenticated admin present in `/admins/{uid}` (`email_verified == true`).
 3. `/private/adminSecret` is strictly non-readable (`allow get, list: if false`), immutable (`allow update, delete: if false`), and creatable only once (`!exists(...)`) with the exact expected `passHash`.
 4. `/admins/{uid}` can only be created for the caller's own verified UID when `passHash` matches the expected admin `passHash` and `createdAt == request.time`.
-5. `events` and `merch` arrays are strictly bounded (`<= 50` items), with exact keys, max string lengths, `https?://` event URLs, non-`data:` merch image URLs, and server timestamp `updatedAt == request.time`.
+5. `events` and `merch` arrays are strictly bounded (`<= 50` items), `videos` array is strictly bounded (`<= 20` items) with YouTube `https?://` URLs, with exact keys, max string lengths, `https?://` event URLs, non-`data:` merch image URLs, and server timestamp `updatedAt == request.time`.
 6. All other paths default-deny (`allow read, write: if false`).
 
 ## 2. Dirty Dozen Payloads

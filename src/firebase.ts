@@ -102,6 +102,8 @@ export async function fetchPublicSiteContent(): Promise<BandContent | null> {
     return {
       events: data.events,
       merch: data.merch,
+      videos: Array.isArray(data.videos) ? data.videos : [],
+      email: typeof data.email === 'string' ? data.email : '',
       contact: typeof data.contact === 'string' ? data.contact : '',
     };
   } catch (error) {

@@ -8,7 +8,8 @@ import type { User } from 'firebase/auth';
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
 import { ShoppingBag, X } from 'lucide-react';
 import { fetchPublicSiteContent } from './firebase';
-import type { BandContent, EventItem, MerchItem } from './types';
+import type { BandContent, EventItem, MerchItem, VideoItem } from './types';
+import { getYouTubeEmbedUrl } from './youtube';
 
 const LOGO_RED = '#DD2B2B';
 const INTRO_YELLOW = '#F2B705';
@@ -223,6 +224,7 @@ const DEFAULT_EVENTS: EventItem[] = [
 ];
 
 const DEFAULT_MERCH: MerchItem[] = [];
+const DEFAULT_VIDEOS: VideoItem[] = [];
 
 const LazyAdminAuthGate = lazy(() =>
   import('./AdminEditor').then((mod) => ({ default: mod.AdminAuthGate }))
@@ -235,6 +237,9 @@ const LazyInlineEnVivoEditor = lazy(() =>
 );
 const LazyInlineMerchEditor = lazy(() =>
   import('./AdminEditor').then((mod) => ({ default: mod.InlineMerchEditor }))
+);
+const LazyInlineVideosEditor = lazy(() =>
+  import('./AdminEditor').then((mod) => ({ default: mod.InlineVideosEditor }))
 );
 const LazyInlineContactEditor = lazy(() =>
   import('./AdminEditor').then((mod) => ({ default: mod.InlineContactEditor }))
@@ -361,7 +366,12 @@ function IntroAnimationLogo() {
 }
 
 /**
- * 7.5s Reverse-then-Forward Logo Replay with extended yellow/blue hold
+ * 5.20s Logo Replay closely matching the opening choreography:
+ * 0.00s - 0.40s : Triangles slide out & reveal yellow (left) and blue (middle)
+ * 0.40s - 2.20s : Extended hold in yellow, blue, and red (1.80s)
+ * 2.20s - 3.30s : Middle blue triangle turns red from right to left (1.10s)
+ * 3.30s - 4.40s : Left yellow triangle turns red from right to left (1.10s)
+ * 4.40s - 5.20s : Fast settle back to center to reform the red logo (0.80s)
  */
 function ReplayTrianglesAnimation() {
   return (
@@ -381,9 +391,9 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '75.8621%' }}
         animate={{ x: ['75.8621%', '0%', '0%', '75.8621%'] }}
         transition={{
-          duration: 6.5,
-          times: [0, 0.15, 0.82, 1],
-          ease: [0.4, 0, 0.2, 1],
+          duration: 5.2,
+          times: [0, 0.0769, 0.8462, 1],
+          ease: [[0.16, 1, 0.3, 1], 'linear', [0.16, 1, 0.3, 1]],
         }}
       >
         <svg viewBox="0 0 58 96" fill="none" className="w-full h-full block">
@@ -395,7 +405,6 @@ function ReplayTrianglesAnimation() {
           animate={{
             clipPath: [
               'inset(0 0 0 0%)',
-              'inset(0 0 0 0%)',
               'inset(0 0 0 100%)',
               'inset(0 0 0 100%)',
               'inset(0 0 0 0%)',
@@ -403,9 +412,9 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 6.5,
-            times: [0, 0.15, 0.28, 0.72, 0.85, 1],
-            ease: [0.4, 0, 0.2, 1],
+            duration: 5.2,
+            times: [0, 0.0769, 0.6346, 0.8462, 1],
+            ease: [[0.16, 1, 0.3, 1], 'linear', [0.4, 0, 0.2, 1], 'linear'],
           }}
         >
           <svg viewBox="0 0 58 96" fill="none" className="w-full h-full block">
@@ -425,9 +434,9 @@ function ReplayTrianglesAnimation() {
         initial={{ x: '-161.5385%' }}
         animate={{ x: ['-161.5385%', '0%', '0%', '-161.5385%'] }}
         transition={{
-          duration: 6.5,
-          times: [0, 0.15, 0.82, 1],
-          ease: [0.4, 0, 0.2, 1],
+          duration: 5.2,
+          times: [0, 0.0769, 0.8462, 1],
+          ease: [[0.16, 1, 0.3, 1], 'linear', [0.16, 1, 0.3, 1]],
         }}
       >
         <svg viewBox="0 0 39 66" fill="none" className="w-full h-full block">
@@ -439,7 +448,6 @@ function ReplayTrianglesAnimation() {
           animate={{
             clipPath: [
               'inset(0 0 0 0%)',
-              'inset(0 0 0 0%)',
               'inset(0 0 0 100%)',
               'inset(0 0 0 100%)',
               'inset(0 0 0 0%)',
@@ -447,9 +455,9 @@ function ReplayTrianglesAnimation() {
             ],
           }}
           transition={{
-            duration: 6.5,
-            times: [0, 0.15, 0.28, 0.72, 0.85, 1],
-            ease: [0.4, 0, 0.2, 1],
+            duration: 5.2,
+            times: [0, 0.0769, 0.4231, 0.6346, 1],
+            ease: [[0.16, 1, 0.3, 1], 'linear', [0.4, 0, 0.2, 1], 'linear'],
           }}
         >
           <svg viewBox="0 0 39 66" fill="none" className="w-full h-full block">
@@ -484,6 +492,24 @@ function FlyerStarOrnament({ className = 'w-4 h-4' }: { className?: string }) {
       aria-hidden="true"
     >
       <path d="M12 1L14.1 7.2L19.8 4.2L16.8 9.9L23 12L16.8 14.1L19.8 19.8L14.1 16.8L12 23L9.9 16.8L4.2 19.8L7.2 14.1L1 12L7.2 9.9L4.2 4.2L9.9 7.2L12 1Z" />
+    </svg>
+  );
+}
+
+function MailIcon({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="2.5" y="4.5" width="19" height="15" rx="2.5" />
+      <path d="M3.5 6.5 12 13l8.5-6.5" />
     </svg>
   );
 }
@@ -677,6 +703,25 @@ function EventLinkCard({ item }: { item: EventItem }) {
         {item.label}
       </span>
     </a>
+  );
+}
+
+function YouTubeEmbedCard({ item, index }: { item: VideoItem; index: number }) {
+  const embedUrl = getYouTubeEmbedUrl(item.url);
+  if (!embedUrl) return null;
+
+  return (
+    <div className="w-full aspect-video bg-[#0A0809] border border-[#DD2B2B]/25 overflow-hidden">
+      <iframe
+        src={embedUrl}
+        title={`${BAND_NAME} — Video ${index + 1}`}
+        loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        className="w-full h-full border-0"
+      />
+    </div>
   );
 }
 
@@ -1025,12 +1070,16 @@ export default function App() {
 
   const [events, setEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
   const [merch, setMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
+  const [videos, setVideos] = useState<VideoItem[]>(DEFAULT_VIDEOS);
+  const [email, setEmail] = useState<string>('');
   const [contact, setContact] = useState<string>('');
 
   const [showAdminPrompt, setShowAdminPrompt] = useState<boolean>(false);
   const [adminUser, setAdminUser] = useState<User | null>(null);
   const [draftEvents, setDraftEvents] = useState<EventItem[]>(DEFAULT_EVENTS);
   const [draftMerch, setDraftMerch] = useState<MerchItem[]>(DEFAULT_MERCH);
+  const [draftVideos, setDraftVideos] = useState<VideoItem[]>(DEFAULT_VIDEOS);
+  const [draftEmail, setDraftEmail] = useState<string>('');
   const [draftContact, setDraftContact] = useState<string>('');
   const [savingAdmin, setSavingAdmin] = useState<boolean>(false);
   const [adminStatusMsg, setAdminStatusMsg] = useState<string>('');
@@ -1052,6 +1101,13 @@ export default function App() {
         setDraftEvents(data.events);
         setMerch(data.merch);
         setDraftMerch(data.merch);
+        const loadedVideos = Array.isArray(data.videos) ? data.videos : [];
+        setVideos(loadedVideos);
+        setDraftVideos(loadedVideos);
+        if (typeof data.email === 'string') {
+          setEmail(data.email);
+          setDraftEmail(data.email);
+        }
         if (typeof data.contact === 'string') {
           setContact(data.contact);
           setDraftContact(data.contact);
@@ -1101,7 +1157,7 @@ export default function App() {
 
     const timer = window.setTimeout(() => {
       setIsReplayingLogo(false);
-    }, 6500);
+    }, 5250);
 
     return () => window.clearTimeout(timer);
   }, [isReplayingLogo, logoReplayCount]);
@@ -1133,6 +1189,8 @@ export default function App() {
     setShowAdminPrompt(false);
     setDraftEvents(events);
     setDraftMerch(merch);
+    setDraftVideos(videos);
+    setDraftEmail(email);
     setDraftContact(contact);
     setAdminStatusMsg('');
     setAdminErrorMsg('');
@@ -1148,6 +1206,8 @@ export default function App() {
     const result = await saveAdminContent({
       events: draftEvents,
       merch: draftMerch,
+      videos: draftVideos,
+      email: draftEmail,
       contact: draftContact,
     });
 
@@ -1159,6 +1219,13 @@ export default function App() {
 
     setEvents(result.content.events);
     setMerch(result.content.merch);
+    const savedVideos = result.content.videos ?? [];
+    setVideos(savedVideos);
+    setDraftVideos(savedVideos);
+    if (typeof result.content.email === 'string') {
+      setEmail(result.content.email);
+      setDraftEmail(result.content.email);
+    }
     if (typeof result.content.contact === 'string') {
       setContact(result.content.contact);
       setDraftContact(result.content.contact);
@@ -1186,6 +1253,16 @@ export default function App() {
   };
 
   const isAdmin = Boolean(adminUser);
+  const resolvedEmail =
+    (isAdmin ? draftEmail : email).trim() ||
+    ((isAdmin ? draftContact : contact).match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)?.[0] ?? '');
+
+  const handleEmailFallbackClick = () => {
+    const contactEl = document.getElementById('contacto-heading');
+    if (contactEl) {
+      contactEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <AppErrorBoundary>
@@ -1279,6 +1356,27 @@ export default function App() {
                   }}
                   className="mt-5 flex items-center justify-center gap-3"
                 >
+                  {resolvedEmail ? (
+                    <a
+                      href={`mailto:${resolvedEmail}`}
+                      aria-label={`Enviar correo a ${BAND_NAME}`}
+                      title="Correo"
+                      className="w-11 h-11 flex items-center justify-center border border-transparent hover:border-[#DD2B2B]/40 text-[#DD2B2B] hover:text-[#FF4242] hover:bg-[#DD2B2B]/10 hover:-translate-y-0.5 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
+                    >
+                      <MailIcon className="w-6 h-6" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleEmailFallbackClick}
+                      aria-label={`Contacto por correo de ${BAND_NAME}`}
+                      title="Correo"
+                      className="w-11 h-11 flex items-center justify-center border border-transparent hover:border-[#DD2B2B]/40 text-[#DD2B2B] hover:text-[#FF4242] hover:bg-[#DD2B2B]/10 hover:-translate-y-0.5 transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#DD2B2B] focus-visible:outline-offset-2"
+                    >
+                      <MailIcon className="w-6 h-6" />
+                    </button>
+                  )}
+
                   {QUICK_ICONS.map((item) => (
                     <a
                       key={item.id}
@@ -1415,14 +1513,37 @@ export default function App() {
                   </section>
                 )}
 
-                {/* 4. Contacto */}
+                {/* 4. Videos */}
+                {(isAdmin || videos.length > 0) && (
+                  <section aria-labelledby="videos-heading">
+                    <SectionDivider title="Videos" id="videos-heading" />
+                    {isAdmin ? (
+                      <Suspense fallback={null}>
+                        <LazyInlineVideosEditor
+                          videos={draftVideos}
+                          onChange={setDraftVideos}
+                        />
+                      </Suspense>
+                    ) : (
+                      <div className="flex flex-col gap-4">
+                        {videos.map((item, idx) => (
+                          <YouTubeEmbedCard key={item.id} item={item} index={idx} />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+
+                {/* 5. Contacto */}
                 {(isAdmin || (contact && contact.trim().length > 0)) && (
                   <section aria-labelledby="contacto-heading">
                     <SectionDivider title="Contacto" id="contacto-heading" />
                     {isAdmin ? (
                       <Suspense fallback={null}>
                         <LazyInlineContactEditor
+                          email={draftEmail}
                           contact={draftContact}
+                          onEmailChange={setDraftEmail}
                           onChange={setDraftContact}
                         />
                       </Suspense>

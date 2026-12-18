@@ -53,13 +53,27 @@ service cloud.firestore {
         (!('cropZoom' in item) || (item.cropZoom is number && item.cropZoom >= 1 && item.cropZoom <= 3));
     }
 
+    function isValidVideoItem(item) {
+      return item is map &&
+        item.keys().hasAll(['id', 'url']) &&
+        item.keys().hasOnly(['id', 'url']) &&
+        item.id is string && item.id.size() >= 1 && item.id.size() <= 64 &&
+        item.url is string && item.url.size() >= 12 && item.url.size() <= 500 &&
+        item.url.matches('^https?://(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be)/.+');
+    }
+
     function isValidSiteContent(data) {
       return data.keys().hasAll(['events', 'merch', 'updatedAt']) &&
-        data.keys().hasOnly(['events', 'merch', 'contact', 'updatedAt']) &&
+        data.keys().hasOnly(['events', 'merch', 'videos', 'email', 'contact', 'updatedAt']) &&
         data.events is list && data.events.size() <= 50 &&
         (data.events.size() == 0 || isValidEventItem(data.events[0])) &&
         data.merch is list && data.merch.size() <= 50 &&
         (data.merch.size() == 0 || isValidMerchItem(data.merch[0])) &&
+        (!('videos' in data) || (
+          data.videos is list && data.videos.size() <= 20 &&
+          (data.videos.size() == 0 || isValidVideoItem(data.videos[0]))
+        )) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
         (!('contact' in data) || (data.contact is string && data.contact.size() <= 2000)) &&
         data.updatedAt == request.time;
     }
@@ -90,7 +104,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) && isAdmin();
       allow update: if isSignedIn() && isValidId(docId) && docId == 'public' && isValidSiteContent(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['events', 'merch', 'contact', 'updatedAt']) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['events', 'merch', 'videos', 'email', 'contact', 'updatedAt']) &&
         isAdmin();
       allow delete: if false;
     }
